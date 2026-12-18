@@ -1013,8 +1013,9 @@ async function boot(){
   const ONLINE = await Promise.race([fetch(ESRI.replace('{z}/{y}/{x}', '3/2/4'), { mode:'no-cors' }).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 4000))]);
   const onSrc = ONLINE ? { hi:{ type:'raster', tiles:[ESRI], tileSize:256, minzoom:5, maxzoom:19, attribution:'Esri, Maxar, Earthstar Geographics' },
     dem:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium', attribution:'Terrain: Mapzen, AWS Open Data' },
-    dem3:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium' }, omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'OpenFreeMap, OpenStreetMap' } } : {};
+    dem3:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium' }, omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'OpenFreeMap, OpenStreetMap (vineyards, rivers, towns)' } } : {};
   const nameE = () => lang === 'uk' ? ['coalesce', ['get','name:uk'], ['get','name:latin'], ['get','name']] : ['coalesce', ['get','name:en'], ['get','name:latin'], ['get','name']];
+  const vine = ONLINE ? [ { id:'vine', type:'fill', source:'omt', 'source-layer':'landcover', minzoom:8, filter:['==', ['get','subclass'], 'vineyard'], paint:{ 'fill-color':'#9e4f7c', 'fill-opacity':['interpolate',['linear'],['zoom'],8,.45,11,.6,14,.5], 'fill-outline-color':'#d68ab3' } } ] : [];
   const ref = ONLINE ? [
     { id:'riv', type:'line', source:'omt', 'source-layer':'waterway', minzoom:5, filter:['==', ['get','class'], 'river'], layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#8cc6ea', 'line-opacity':.9, 'line-width':['interpolate',['linear'],['zoom'],5,1,9,1.9,14,3.4] } },
     { id:'rivn', type:'symbol', source:'omt', 'source-layer':'waterway', minzoom:8, filter:['==', ['get','class'], 'river'], layout:{ 'symbol-placement':'line', 'text-field':nameE(), 'text-font':['Noto Sans Italic'], 'text-size':12, 'text-letter-spacing':.05 }, paint:{ 'text-color':'#9fd0ee', 'text-halo-color':'#0b0b0d', 'text-halo-width':1.4 } },
@@ -1032,6 +1033,7 @@ async function boot(){
         ...onLay,
         { id:'coast', type:'line', source:'w', paint:{ 'line-color':p.coast, 'line-width':['interpolate',['linear'],['zoom'],2,.4,8,1] } },
         { id:'rf', type:'fill', source:'reg', paint:{ 'fill-color':fillColor(p), 'fill-opacity':fillOp(), 'fill-opacity-transition':{ duration:400 } } },
+        ...vine,
         { id:'rglow', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':'#ffffff', 'line-blur':5, 'line-width':7, 'line-opacity':['case', ['all', st('sel'), st('vis')], .5, st('sel'), .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .22, 0] } },
         { id:'rl', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':lineColor(p),
           'line-opacity':lineOp(),
