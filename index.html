@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Винний атлас</title>
+<meta name="claude:search" content="A personal wine diary on a full-screen dark globe in soft acrylic pastels with frosted-glass panels, crisp country and region borders and a detail switch of official wine appellations: about 1,450 European PDO areas and US AVAs with their boundaries and place names. Log a bottle and its appellation turns wine-red on the map; browse countries, regions and sub-regions in a floating side panel and read soils, climate and grapes in a region inspector. Bilingual Ukrainian and English, like a cartographer's wine atlas crossed with a tasting journal.">
+<meta name="description" content="Особистий винний щоденник на карті офіційних апеласьйонів Європи та США: межі, ґрунти, клімат і сорти. A personal wine diary on a map of official appellations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.8.0/maplibre-gl.min.css" rel="stylesheet">
+<style>
+/* Hallmark · checked: 2026-12-17 · genre: atmospheric (inferred) · shape: app screen
+ * floor: 0 FAIL · fixed: 7a, 10a, 19, 24a, 26b, 30a, 39a, 48, 67 · structural: none
+ * answered F3 · region names are proper nouns that wrap in a 400px panel; balance keeps their two lines even
+ * fonts: Cormorant Garamond is saturated, kept as the engraved-atlas voice with full Cyrillic; body Golos Text, drawn for Cyrillic
+ * built: the project · redesign: polish */
+/* Night atlas: the map is the page; panels float over it. One gold signal, wine-red for your bottles. */
+:root{color-scheme:light dark;
+--paper:light-dark(oklch(96.5% .006 80),oklch(15.5% .008 60));
+--panel:light-dark(oklch(99.3% .003 80),oklch(19.5% .009 60));
+--panel-2:light-dark(oklch(95.2% .006 80),oklch(23.5% .01 60));
+--press:light-dark(oklch(91.5% .008 80),oklch(27.5% .011 60));
+--rule:light-dark(oklch(89% .008 70),oklch(30% .012 60));
+--edge:light-dark(oklch(58% .012 60),oklch(56% .012 60));
+--ink:light-dark(oklch(22% .012 40),oklch(94% .012 80));
+--muted:light-dark(oklch(46% .015 50),oklch(72% .015 70));
+--accent:light-dark(oklch(48% .1 68),oklch(82% .12 82));
+--accent-fill:light-dark(oklch(44% .095 64),oklch(82% .12 82));
+--accent-fill-hover:light-dark(oklch(40% .09 64),oklch(86% .11 84));
+--accent-ink:light-dark(oklch(99% .003 80),oklch(20% .02 70));
+--wine:light-dark(oklch(45% .16 18),oklch(66% .17 15));
+--halo:light-dark(oklch(96.5% .006 80 / .9),oklch(15.5% .008 60 / .9));
+--scrim:light-dark(oklch(22% .012 40 / .42),oklch(8% .01 60 / .62));
+--grape-b:oklch(80% .09 95);--grape-n:oklch(42% .14 15);--grape-r:oklch(74% .1 10);--grape-g:oklch(64% .03 20);
+/* map paint: MapLibre takes hex, so the map keeps its own pair here and the script reads them */
+--map-sea-d:#15171a;--map-land-d:#26262a;--map-border-d:#f2f0ea;--map-halo-d:#0b0c0e;--map-coast-d:#4a4e55;--map-line-d:#d9d3c7;--map-gold-d:#e6ee9e;--map-wine-d:#ee8f9b;
+--map-sea-l:#d3dde0;--map-land-l:#f4f1eb;--map-border-l:#4f6178;--map-halo-l:#ffffff;--map-coast-l:#b8b0a3;--map-line-l:#7d6f5c;--map-gold-l:#9a6c10;--map-wine-l:#9b1d3a;
+--serif:"Geologica",ui-sans-serif,system-ui,sans-serif;--sans:"Geologica",ui-sans-serif,system-ui,sans-serif;
+--hair:2px;--s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;
+--r:14px;--r-in:9px;--r-row:7px;--ease:cubic-bezier(.32,.72,0,1);--dur-micro:120ms;--dur-short:220ms}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+html{scrollbar-color:var(--rule) transparent;caret-color:var(--accent)}
+::selection{background:var(--accent-fill);color:var(--accent-ink)}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);height:100dvh;overflow:hidden;font-synthesis:none}
+h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
+h1,h2{font-family:var(--serif);line-height:1.02;letter-spacing:-.01em;overflow-wrap:break-word}
+h3{font-size:15px;line-height:1.3}
+p{margin:0;text-wrap:pretty}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ic{width:16px;height:16px;flex:none;display:block}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--muted)}
+.small{font-size:14px}
+.rel{position:relative}
+.stack{display:grid;gap:var(--s-3)}
+
+#map{position:fixed;inset:0;background:#04060a}
+.vsw{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;padding:4px!important}
+.vsw .seg{display:flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden}
+.vsw button{width:auto!important;height:32px!important;min-width:52px;padding:0 10px!important;font:500 12px/1 var(--sans);color:var(--muted);background:transparent;border:0!important}
+.vsw button[aria-pressed=true]{background:var(--accent-fill);color:var(--accent-ink)}
+.vsw button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#labels span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 0 3px var(--halo),0 0 2px var(--halo);font-size:12px;color:var(--muted)}
+#labels .c{font:500 15px/1 var(--serif);color:var(--muted)}
+#labels .r{color:var(--ink);opacity:.82}
+#labels .k{color:var(--accent);font-weight:500}
+#labels .s{font:500 17px var(--serif);color:var(--accent)}
+
+.panel{position:fixed;z-index:2;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);display:flex;flex-direction:column;overflow:hidden}
+#side{left:var(--s-3);top:var(--s-3);bottom:var(--s-3);width:min(372px,calc(100% - var(--s-6)))}
+#insp{right:var(--s-3);top:var(--s-3);bottom:var(--s-3);width:min(400px,calc(100% - var(--s-6)))}
+#insp[hidden]{display:none}
+.head{padding:var(--s-4) var(--s-4) var(--s-3);display:grid;gap:var(--s-3);border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:flex-start;gap:var(--s-3)}
+.brand h1{font-size:32px;margin-right:auto}
+.brand p{font-size:14px;color:var(--muted);margin-top:var(--s-1)}
+.scroll{overflow-y:auto;overscroll-behavior:contain;padding:var(--s-3) var(--s-4) var(--s-5);display:grid;gap:var(--s-5);align-content:start;flex:1;scrollbar-width:thin}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--panel-2);border-radius:var(--r-in);padding:var(--hair)}
+.seg button{min-height:36px;border-radius:var(--r-row);font-size:14px;color:var(--muted);white-space:nowrap;transition:background-color var(--dur-micro),color var(--dur-micro)}
+.seg button[aria-current=true],.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--rule)}
+.lang{grid-auto-columns:auto;flex:none}.lang button{min-height:30px;padding:0 var(--s-2);font-size:13px}
+.field{width:100%;font-size:16px;min-height:44px;padding:var(--s-2) var(--s-3);border:1px solid var(--edge);border-radius:var(--r-in);background:var(--panel);outline:2px solid transparent;outline-offset:-3px;transition:background-color var(--dur-micro)}
+.field:focus-visible{outline-color:var(--accent);outline-offset:-3px}
+.field::placeholder{color:var(--muted)}
+.field:disabled{opacity:.55;cursor:not-allowed}
+textarea.field{resize:vertical;min-height:6rem}
+.btn{min-height:40px;padding:0 var(--s-4);border-radius:var(--r-in);border:1px solid var(--rule);font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);white-space:nowrap;transition:background-color var(--dur-micro)}
+.btn.pri{background:var(--accent-fill);color:var(--accent-ink);border-color:transparent}
+.btn.quiet{border-color:transparent;color:var(--muted);font-weight:400}
+.btn.del{color:var(--wine);margin-left:auto}
+.btn:active:not(:disabled),.seg button:active,.icon:active{transform:translateY(1px)}
+.icon{position:relative;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;flex:none;color:var(--muted);display:grid;place-items:center}
+.icon::before{content:"";position:absolute;inset:-4px}
+.row{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+
+.hits{list-style:none;margin:var(--s-1) 0 0;padding:var(--s-1);border-radius:var(--r-in);background:var(--panel);border:1px solid var(--rule);max-height:300px;overflow:auto}
+.hits:empty{display:none}
+.hits button,.list button{display:flex;align-items:baseline;gap:var(--s-3);width:100%;text-align:start;padding:var(--s-2) var(--s-3);min-height:40px;border-radius:var(--r-row)}
+.hits button.on{background:var(--panel-2)}
+.hits small{margin-left:auto;color:var(--muted);font-size:13px;text-align:end}
+.secs{border-bottom:1px solid var(--rule)}
+
+.tree{display:grid}
+.node{display:flex;align-items:center;min-height:36px;border-radius:var(--r-row)}
+.tw{width:28px;height:36px;color:var(--muted);flex:none;display:grid;place-items:center;transition:transform var(--dur-short) var(--ease)}
+.tw .ic{width:14px;height:14px}
+.tw[aria-expanded=true]{transform:rotate(90deg)}
+.tw:disabled{visibility:hidden}
+.nm{flex:1;text-align:start;padding:var(--s-2) var(--s-1);display:flex;gap:var(--s-3);align-items:baseline;border-radius:var(--r-row)}
+.ztag{font:500 11px/1 var(--sans);color:var(--accent);border:1px solid var(--edge);border-radius:var(--r-in);padding:2px var(--s-1);margin-left:var(--s-1);vertical-align:1px}
+.nm .o{color:var(--muted)}
+.nm.cur{background:var(--panel-2);font-weight:500}
+.nm .iso{color:var(--muted);font-size:12px;width:22px;flex:none}
+.cnt{margin-left:auto;color:var(--muted);font-size:13px;padding-right:var(--s-2)}
+.mine{color:var(--wine);font-weight:500;font-size:13px;padding-right:var(--s-2)}
+.sub{margin-left:var(--s-3);padding-left:var(--s-1);border-left:1px solid var(--rule)}
+.lbl{font-size:13px;color:var(--muted);margin-bottom:var(--s-1)}
+
+/* levels: country (serif), region and sub-region (bold, tagged), appellation (plain) */
+.levels{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2);font-size:12px;color:var(--muted);margin:0}
+.levels i{font-style:normal;opacity:.55}
+.levels b{font-weight:500;color:var(--ink)}
+.cap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:var(--s-3) var(--s-2) var(--s-1)}
+.sub>.cap:first-child{padding-top:var(--s-1)}
+.node.z>.nm{font-weight:500}
+.node.a>.nm{color:var(--ink)}
+.node.c>.nm{font:500 18px/1.2 var(--serif);align-items:center}
+.node.c{min-height:40px}
+.ztag.s{color:var(--muted)}
+.kind{display:inline-flex;align-self:flex-start;font:500 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border:1px solid var(--edge);border-radius:999px;padding:var(--s-1) var(--s-2);margin-bottom:var(--s-2)}
+.plist{display:grid}
+.prow{display:flex;align-items:baseline;gap:var(--s-3);width:100%;text-align:start;min-height:40px;padding:var(--s-2) var(--s-1);border-bottom:1px solid var(--rule)}
+.prow:first-child{border-top:1px solid var(--rule)}
+.prow>span:first-child{flex:1}
+.prow .k2{color:var(--muted);font-size:13px}
+details.sec{border-top:1px solid var(--rule)}
+details.sec>summary{min-height:44px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);font-weight:500;justify-content:space-between;list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";width:8px;height:8px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform var(--dur-short) var(--ease)}
+details.sec[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details.sec>.body{display:grid;gap:var(--s-3);padding:0 0 var(--s-4)}
+.ph{width:44px;height:58px;border-radius:var(--r-row);object-fit:cover;background:var(--panel-2);display:block;border:1px solid var(--rule)}
+.bottle.hasph{grid-template-columns:auto minmax(0,1fr) auto;column-gap:var(--s-3);align-items:center}
+.bottle.hasph .ph{grid-row:1/3;grid-column:1}
+.bottle.hasph .bt,.bottle.hasph .bm{grid-column:2}
+.bottle.hasph .bs{grid-column:3}
+.photo{display:grid;gap:var(--s-2);justify-items:start}
+.photo .pv{width:min(100%,220px);max-height:280px;border-radius:var(--r-in);border:1px solid var(--rule);background:var(--panel-2);object-fit:contain;display:block}
+.photo .row{gap:var(--s-2)}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#labels .g{font:500 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);opacity:.92}
+
+.crumbs{display:flex;flex-wrap:wrap;gap:var(--hair) var(--s-2);font-size:14px;color:var(--muted);margin-right:auto}
+.crumbs button{color:var(--muted);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+.crumbs i{font-style:normal;opacity:.6}
+.title{display:flex;gap:var(--s-2);align-items:flex-start}
+.rh{font-size:40px}
+.orig{font:italic 500 20px/1.2 var(--serif);color:var(--muted);margin-top:var(--s-1)}
+.aka{margin-top:var(--s-1)}
+.lede{font-size:15px}
+.note{border-left:2px solid var(--accent);padding:var(--hair) 0 var(--hair) var(--s-3);font:italic 500 20px/1.35 var(--serif)}
+dl.kv{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--rule)}
+dl.kv dt,dl.kv dd{padding:var(--s-2) 0;border-bottom:1px solid var(--rule);margin:0;font-size:14px}
+dl.kv dt{color:var(--muted);padding-right:var(--s-4)}
+dl.kv dd{text-align:end;font-variant-numeric:tabular-nums}
+.soil{display:grid;gap:var(--hair);padding:var(--s-3) 0;border-bottom:1px solid var(--rule)}
+.soil:first-of-type{border-top:1px solid var(--rule)}
+.soil b{font-weight:500;font-size:15px}.soil span{font-size:14px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.chip{display:inline-flex;align-items:center;gap:var(--s-2);border-radius:999px;padding:var(--s-1) var(--s-3);font-size:14px;background:var(--panel-2)}
+button.chip:active{background:var(--press)}
+.more{margin-top:var(--s-2)}.more .chips{margin-top:var(--s-2)}
+.soilchips{padding:var(--s-3) 0 var(--s-4);border-bottom:1px solid var(--rule)}
+.cardc{font-size:14px;font-weight:500;margin-bottom:var(--s-1)}
+.g{width:8px;height:8px;border-radius:50%;flex:none;background:var(--grape-b)}
+.g.N{background:var(--grape-n)}.g.Rs,.g.Rg{background:var(--grape-r)}.g.G{background:var(--grape-g)}
+details summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:32px;display:flex;align-items:center}
+.src{font-size:13px;color:var(--muted)}
+.src a{color:var(--accent)}
+
+.bottle{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--hair) var(--s-3);width:100%;text-align:start;padding:var(--s-3) 0;border-bottom:1px solid var(--rule)}
+.bottle:first-child{border-top:1px solid var(--rule)}
+.bt{font-weight:500}
+.bm{grid-column:1;font-size:14px;color:var(--muted)}
+.bs{grid-row:1/3;grid-column:2;align-self:center;display:grid;justify-items:end;gap:var(--hair);font-size:13px;color:var(--muted)}
+.stars{display:flex;gap:1px;color:var(--accent)}.stars .ic{width:12px;height:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis div{padding:var(--hair) var(--s-3);border-left:1px solid var(--rule)}
+.kpis div:first-child{border:0;padding-left:0}
+.kpis b{display:block;font:500 40px/1 var(--serif);color:var(--wine)}
+.kpis span{font-size:13px;color:var(--muted)}
+.bars{display:grid;gap:var(--s-2)}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2ch;gap:var(--s-3);align-items:center;font-size:14px}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--wine)}
+.empty{display:grid;gap:var(--s-3);justify-items:start}
+.empty h2{font-size:30px}
+.soilrow{display:grid;gap:var(--hair);width:100%;text-align:start;padding:var(--s-3) 0;border-bottom:1px solid var(--rule)}
+.soilrow:first-child{border-top:1px solid var(--rule)}
+.soilrow b{font-weight:500}.soilrow span{font-size:14px;color:var(--muted)}
+.soilrow[aria-pressed=true] b{color:var(--accent)}
+
+.tools{position:fixed;z-index:2;top:var(--s-3);right:var(--s-3);display:flex;gap:var(--s-2)}
+body.has-insp .tools{right:424px}
+.tools .seg{background:var(--panel);border:1px solid var(--rule)}
+.tools .seg button{padding:0 var(--s-3)}
+.legend{position:fixed;z-index:2;bottom:var(--s-3);left:396px;display:flex;gap:var(--s-4);font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--rule);border-radius:999px;padding:var(--s-1) var(--s-4)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:var(--s-2);vertical-align:0;background:var(--wine)}
+.legend .anc{opacity:.35}.legend .sel{background:var(--accent)}
+.tip{position:fixed;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:var(--s-1) var(--s-3);font-size:14px;display:none;max-width:280px}
+.tip small{display:block;color:var(--muted);font-size:12px}
+#load{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:var(--s-3);width:min(320px,80%);text-align:center;font-size:14px;color:var(--muted)}
+#load .track{height:2px;background:var(--rule);border-radius:1px;overflow:hidden}
+#load .track i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .2s linear}
+.maplibregl-ctrl-group{background:var(--panel)!important;border:1px solid var(--rule);box-shadow:none!important}
+.maplibregl-ctrl-group button+button{border-top:1px solid var(--rule)!important}
+.maplibregl-ctrl-icon{filter:light-dark(none,invert(.85))}
+.maplibregl-ctrl-attrib{background:var(--halo)!important;color:var(--muted);font-size:11px}
+.maplibregl-ctrl-attrib a{color:var(--muted)}
+body.has-insp .maplibregl-ctrl-bottom-right{right:412px}
+
+@media(hover:hover){
+  .btn:hover:not(:disabled){background:var(--panel-2)}
+  .btn.pri:hover:not(:disabled){background:var(--accent-fill-hover)}
+  .icon:hover{background:var(--panel-2);color:var(--ink)}
+  .field:hover:not(:focus){background:var(--panel-2)}
+  .hits button:hover,.list button:hover,.node:hover{background:var(--panel-2)}
+  .crumbs button:hover{color:var(--ink)}
+  button.chip:hover{box-shadow:0 0 0 1px var(--rule)}
+  .bottle:hover .bt,.soilrow:hover b{color:var(--accent)}
+  .seg button:hover:not([aria-current=true]):not([aria-pressed=true]){color:var(--ink)}
+  .rate button:hover{color:var(--accent)}
+}
+.hits button:active,.node:active,.bottle:active,.soilrow:active{background:var(--press)}
+
+.dlg{padding:0;border:0;background:none;color:inherit;width:min(540px,calc(100% - var(--s-6)));max-width:none;height:fit-content;max-height:min(92dvh,56rem);margin:auto;overflow:visible}
+.dlg::backdrop{background:var(--scrim)}
+.modal{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);max-height:min(92dvh,56rem);overflow:auto;padding:var(--s-6);display:grid;gap:var(--s-4)}
+.modal h2{font-size:32px}
+.f{display:grid;gap:var(--s-1)}.f label,.f .lbl{font-size:14px;color:var(--muted);margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s-3)}
+.rate{display:flex}.rate button{width:40px;height:44px;display:grid;place-items:center;color:var(--edge)}.rate button.on{color:var(--accent)}
+.rate .ic{width:22px;height:22px}
+.err{color:var(--wine);font-size:14px;min-height:1lh}
+
+@media(max-width:860px){
+  body{height:auto;overflow:auto}
+  #map{position:sticky;top:0;height:52dvh;inset:auto;z-index:0}
+  #labels{position:absolute;top:0;height:52dvh}
+  .panel{position:relative;inset:auto;width:auto;margin:0;border-radius:0;border-width:1px 0 0}
+  #side,#insp{width:auto;left:auto;right:auto;top:auto;bottom:auto}
+  #insp{order:-1}
+  .wrap{display:flex;flex-direction:column;position:relative;z-index:2;background:var(--panel)}
+  .scroll{overflow:visible}
+  .tools{top:var(--s-2);right:var(--s-2)}body.has-insp .tools{right:var(--s-2)}
+  .tools .seg button{padding:0 var(--s-2);font-size:13px}
+  .legend{display:none}
+  body.has-insp .maplibregl-ctrl-bottom-right{right:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.btn:active,.seg button:active,.icon:active{transform:none!important}}
+
+/* Acrylic glass: charcoal ground, blurred pastel light, frosted panels, thin + bold Geologica */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--paper:#111112;--panel:rgba(34,34,37,.5);--panel-2:rgba(255,255,255,.07);--press:rgba(255,255,255,.13);--rule:rgba(255,255,255,.09);--edge:rgba(255,255,255,.2);
+--ink:#f3f1ec;--muted:#aeaaa3;--accent:#e6ee9e;--accent-fill:#f3f1ec;--accent-fill-hover:#ffffff;--accent-ink:#151515;--wine:#ee8f9b;--halo:rgba(14,14,16,.88);--scrim:rgba(8,8,10,.55);
+--r:28px;--r-in:16px;--r-row:12px;--glass:linear-gradient(155deg,rgba(255,255,255,.1),rgba(255,255,255,.025) 45%,rgba(255,255,255,.04));--blur:blur(26px) saturate(1.5)}
+body{background:var(--paper);letter-spacing:-.005em}
+#map{background:radial-gradient(38% 46% at 12% 82%,#5f5350 0,transparent 72%),radial-gradient(34% 44% at 88% 16%,#4b5664 0,transparent 72%),radial-gradient(40% 40% at 72% 96%,#545b3b 0,transparent 72%),radial-gradient(30% 30% at 40% 10%,#3d3a44 0,transparent 70%),#0f0f10}
+.panel,.tools .seg,.legend,.tip,.hits,.maplibregl-ctrl-group,.modal,#load{background:var(--glass),var(--panel)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rule)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 24px 60px -24px rgba(0,0,0,.6)!important}
+.modal{background:var(--glass),rgba(30,30,33,.82)!important}
+.hits{background:var(--glass),rgba(30,30,33,.9)!important}
+.head{border-bottom:0;padding:22px 20px 12px}
+.scroll{padding:8px 20px 24px}
+h1,h2{font-weight:300;letter-spacing:-.03em;line-height:1}
+.brand h1{font-size:40px;font-weight:200}
+.brand h1 b{display:block;font-weight:600;letter-spacing:-.035em}
+.brand p{font-size:13px;line-height:1.45;margin-top:10px}
+.rh{font-size:46px;font-weight:200;letter-spacing:-.035em}
+.orig{font:400 17px/1.3 var(--sans);color:var(--muted);margin-top:8px}
+.note{font:300 19px/1.4 var(--sans);border-left-color:var(--accent)}
+.empty h2,.modal h2{font-weight:200;font-size:36px}
+.kpis b{font:200 46px/1 var(--sans);letter-spacing:-.04em}
+.seg{background:rgba(255,255,255,.06);border-radius:999px;padding:3px}
+.seg button{border-radius:999px;min-height:38px;transition:background-color .35s var(--ease),color .25s,box-shadow .35s}
+.seg button[aria-current=true],.seg button[aria-pressed=true]{background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 6px 18px -8px rgba(255,255,255,.35)}
+.field{border-radius:999px;background:rgba(255,255,255,.06);border-color:var(--rule);padding-inline:18px}
+.btn{border-radius:999px;min-height:44px;transition:background-color .25s,transform .25s var(--ease)}
+.btn.pri{background:var(--accent-fill);color:var(--accent-ink)}
+.chip{background:rgba(255,255,255,.07);border:1px solid var(--rule)}
+.kind{text-transform:none;letter-spacing:0;font:500 12px/1 var(--sans);color:var(--accent);border-color:rgba(230,238,158,.35);background:rgba(230,238,158,.08);padding:6px 10px}
+.cap{text-transform:none;letter-spacing:0;font-size:12px}
+details.sec>summary{text-transform:none;letter-spacing:0;font-size:15px;font-weight:500}
+details.sec,dl.kv,.prow,.prow:first-child,.soil,.soil:first-of-type,.bottle,.bottle:first-child,.soilrow,.soilrow:first-child{border-color:var(--rule)}
+.node.c>.nm{font:500 16px/1.2 var(--sans)}
+.node,.nm,.hits button,.prow,.bottle,.soilrow{transition:background-color .25s,color .25s}
+.ztag{border-color:rgba(230,238,158,.3)}
+.tools .seg button{padding:0 14px;font-size:13px}
+.tools{flex-wrap:wrap;justify-content:flex-end}
+.legend{border-radius:999px;padding:8px 18px}
+.legend i{border-radius:50%}
+.tip{border-radius:14px;padding:8px 12px}
+.maplibregl-ctrl-group{border-radius:20px!important;overflow:hidden}
+.maplibregl-ctrl-icon{filter:invert(.9)}
+.vsw button[aria-pressed=true]{background:var(--accent-fill)!important;color:var(--accent-ink)!important}
+.vsw .seg{border-color:var(--rule)}
+#labels span{text-shadow:0 0 6px var(--halo),0 0 2px var(--halo);color:#d7d3cb}
+#labels .c{font:400 14px/1 var(--sans);letter-spacing:.01em;color:#f3f1ec;opacity:.7}
+#labels .g{font:500 13px/1 var(--sans);letter-spacing:0;text-transform:none;color:var(--accent)}
+#labels .s{font:500 18px var(--sans);color:#fff}
+#labels .k{color:var(--accent)}
+#labels span{animation:lab .5s ease both}
+#labels span[data-id]{pointer-events:auto;cursor:pointer}
+@media(hover:hover){#labels span[data-id]:hover{color:#fff}}
+@keyframes lab{from{opacity:0}}
+.seg.det{background:none;padding:0;gap:4px}.seg.det button{min-height:30px;font-size:12.5px;border:1px solid var(--rule)}
+.note{font-size:16px;line-height:1.5}
+@media(max-width:1180px){body.has-insp .tools{display:none}}
+.node.c>.nm,.node.z>.nm,.levels b,.nm.cur{font-weight:400}
+.nm.cur{color:#fff}
+#side{transition:transform .5s var(--ease),opacity .35s}
+body.side-off #side{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+.fab{position:fixed;z-index:3;left:12px;top:12px;display:flex;gap:8px;align-items:center;min-height:44px;padding:0 18px 0 14px;border-radius:999px;font-size:15px;color:var(--ink);background:var(--glass),var(--panel);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rule);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 40px -20px rgba(0,0,0,.6);animation:rise .45s var(--ease) both}
+.fab[hidden]{display:none}
+body.side-off .legend{left:12px}
+@media(max-width:860px){#hideSide,.fab{display:none!important}body.side-off #side{transform:none;opacity:1;pointer-events:auto}}
+#load{border-radius:24px;padding:22px;color:var(--ink)}
+#load .track{height:3px;background:rgba(255,255,255,.1)}
+#load .track i{background:linear-gradient(90deg,#c9b3ab,#a9b8cc,#e6ee9e)}
+#inspBody>*{animation:rise .6s var(--ease) both}
+#inspBody>*:nth-child(2){animation-delay:.06s}#inspBody>*:nth-child(3){animation-delay:.12s}#inspBody>*:nth-child(4){animation-delay:.18s}#inspBody>*:nth-child(n+5){animation-delay:.24s}
+.hits:not(:empty){animation:rise .35s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.btn:active:not(:disabled),.seg button:active,.icon:active{transform:scale(.97)}
+@media(max-width:860px){.panel{border-radius:28px 28px 0 0}.wrap{background:#141416}}
+@media(prefers-reduced-motion:reduce){#labels span,#inspBody>*,.hits:not(:empty){animation:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="labels"></div>
+<div id="load"><span id="loadTxt">Завантажую карту</span><div class="track"><i id="loadBar"></i></div></div>
+<div class="wrap">
+  <section class="panel" id="side" aria-label="Атлас">
+    <div class="head">
+      <div class="brand"><div><h1 id="ttl">Винний атлас</h1><p id="sub">Межі апеласьйонів з офіційних реєстрів</p></div>
+        <div class="seg lang" id="lang"><button type="button" data-l="uk" aria-pressed="true">UA</button><button type="button" data-l="en">EN</button></div><button type="button" class="icon" id="hideSide" aria-label="Сховати панель"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button></div>
+      <div class="rel"><input class="field" id="q" type="search" autocomplete="off"><ul class="hits" id="hits"></ul></div>
+      <div class="seg" id="nav"><button type="button" data-v="map" aria-current="true">Регіони</button><button type="button" data-v="diary">Щоденник</button><button type="button" data-v="study">Ґрунти</button></div>
+    </div>
+    <div class="scroll" id="sideBody"></div>
+  </section>
+  <section class="panel" id="insp" hidden aria-label="Регіон"><div class="scroll" id="inspBody"></div></section>
+</div>
+<button type="button" class="fab" id="showSide" hidden><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg><span id="showTxt">Атлас</span></button>
+<div class="tools"><div class="seg" id="jump"></div></div>
+<div class="legend" id="legend"></div>
+<div class="tip" id="tip"></div>
+<dialog class="dlg" id="ov"><form class="modal" id="form" autocomplete="off"></form></dialog>
+
+<script src="study.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.8.0/maplibre-gl.min.js"></script>
+<script>
+{
+// ---------- words (add a language by adding a key) ----------
+const L = {
+  uk: { title:'Винний атлас', sub:'{n} апеласьйонів з офіційних реєстрів. Натисніть будь-який контур.', map:'Регіони', diary:'Щоденник', study:'Ґрунти',
+    search:'Barolo, Pauillac, Napa Valley…', loading:'Завантажую межі апеласьйонів', of:'з',
+    area:'Площа', reg:'Захищено з', yield:'Макс. врожай', dens:'Мін. щільність посадки', irr:'Зрошення', state:'Штат',
+    perha:'гл/га', kgha:'кг/га', vha:'лоз/га', km2:'км²', yes:'дозволене', no:'заборонене', both:'залежить від вина',
+    mainGr:'Головні сорти', otherGr:'Ще {n} дозволених сортів', subs:'Всередині', spec:'Офіційна специфікація', cfr:'Опис меж AVA',
+    myHere:'Мої пляшки звідси', add:'Записати пляшку', addShort:'Пляшка', none:'Тут ще нічого не записано.',
+    climate:'Клімат', soils:'Ґрунти', keyGr:'Ключові сорти', close:'Закрити', facts:'Правила апеласьйону',
+    world:'Світ', europe:'Європа', usa:'США', legTasted:'мої пляшки', legAnc:'містить мої пляшки', legSel:'вибраний регіон',
+    bottles:'пляшок', regions:'регіонів', ctry:'країн', byCountry:'За країнами', recent:'Записи',
+    emptyH:'Карта чекає на першу пляшку', emptyP:'Запишіть вино, і його апеласьйон забарвиться винно-червоним. Регіони довкола підсвічуються ледь помітно.',
+    wine:'Вино', producer:'Виробник', vintage:'Урожай', color:'Стиль', region:'Апеласьйон', date:'Дата', rating:'Оцінка', price:'Ціна', notes:'Нотатки',
+    save:'Зберегти', cancel:'Скасувати', del:'Видалити', confirmDel:'Так, видалити', newB:'Нова пляшка', editB:'Пляшка', pickReg:'Почніть вводити назву',
+    needReg:'Оберіть апеласьйон зі списку.', needWine:'Вкажіть вино або виробника.',
+    colors:{red:'Червоне',white:'Біле',rose:'Розе',orange:'Помаранчеве',sparkling:'Ігристе',sweet:'Солодке',fortified:'Кріплене'},
+    savedDb:'Записи зберігаються в приватному сховищі атласу: їх бачите лише ви.', savedLocal:'Записи зберігаються лише в цьому браузері. Зробіть копію.', dbWait:'Підключаю сховище…', dbLate:'Сховище поки не відповідає. Показую те, що є.',
+    backup:'Резервна копія', copy:'Скопіювати JSON', copied:'Скопійовано.', importL:'Вставте JSON для імпорту', doImport:'Імпортувати', imported:'Імпортовано: {n}.',
+    soilsIntro:'Ґрунт визначає, як лоза п\'є воду й тримає тепло. Оберіть ґрунт, щоб побачити на карті класичні регіони, де він головний.',
+    cards:'Регіони з нотатками', random:'Випадковий класичний регіон',
+    srcNote:'Межі ЄС: Candiago et al. 2022, CC BY 4.0, за межами муніципалітетів, тож приблизні. США: UC Davis AVA Project.',
+    aka:'Також', top:'Регіон верхнього рівня', pdo:'Захищене найменування (PDO)', zone:'Винна зона', subz:'Субрегіон, межі приблизні', zoneTag:'зона', ledeZ:'{kind}, {where}.', zoneN:'Найменувань усередині: {n}.', zoneSrc:'Межі зони й факти: Wine-Searcher.', cardSrc:'Факти: Wine-Searcher, текст власний.', genSrc:'Загальновідомі факти, не з Wine-Searcher; текст власний.', webSrc:'Факти звірені на кількох сайтах, текст власний. Джерела:', web1Src:'Факти з одного довідкового сайту (другий був недоступний), текст власний. Джерело:', ava:'Американська виноробна зона (AVA)',
+    lede:'{kind}. {where}, {area} км².', inside:'Частина регіону {p}.', subsN:'Субрегіонів усередині: {n}.',
+    kRegion:'Регіон', kState:'Штат', kSub:'Субрегіон', kApp:'Апеласьйон', kAva:'AVA', capRegions:'Регіони', capStates:'Штати', capSubs:'Субрегіони', capApps:'Апеласьйони', capLoose:'Окремі апеласьйони',
+    lvCountry:'Країна', lvRegion:'Регіон', lvSub:'Субрегіон', lvApp:'Апеласьйон', insideT:'Усередині', showMore:'Показати ще {n}', secAbout:'Про регіон', secSoil:'Ґрунти й клімат', secGrapes:'Сорти',
+    ledeG:'{kind}: {where}. Усередині: {n}.', ledeSub:'{kind}, {where}. Усередині: {n}.', ledeApp:'{kind}, {where}, {area} км².', pathSep:' › ', vGlobe:'Глобус', vFlat:'Пласка', vSat:'Супутник', vScheme:'Акрил', v3d:'3D', vGroup:'Вигляд мапи',
+    photo:'Фото пляшки', addPhoto:'Додати фото', changePhoto:'Замінити', removePhoto:'Прибрати', photoBusy:'Обробляю фото…', photoFail:'Не вдалося прочитати це фото. Спробуйте інше.', saving:'Зберігаю…', photoHint:'Зробіть знімок або оберіть із галереї. Фото стискається.'},
+  en: { title:'Wine atlas', sub:'{n} appellations from official registers. Click any outline.', map:'Regions', diary:'Diary', study:'Soils',
+    search:'Barolo, Pauillac, Napa Valley…', loading:'Loading appellation boundaries', of:'of',
+    area:'Area', reg:'Protected since', yield:'Max yield', dens:'Min planting density', irr:'Irrigation', state:'State',
+    perha:'hl/ha', kgha:'kg/ha', vha:'vines/ha', km2:'km²', yes:'allowed', no:'prohibited', both:'depends on the wine',
+    mainGr:'Main grapes', otherGr:'{n} more permitted grapes', subs:'Inside', spec:'Official specification', cfr:'AVA boundary text',
+    myHere:'My bottles from here', add:'Log a bottle', addShort:'Bottle', none:'Nothing logged here yet.',
+    climate:'Climate', soils:'Soils', keyGr:'Key grapes', close:'Close', facts:'Appellation rules',
+    world:'World', europe:'Europe', usa:'USA', legTasted:'my bottles', legAnc:'holds my bottles', legSel:'selected',
+    bottles:'bottles', regions:'regions', ctry:'countries', byCountry:'By country', recent:'Entries',
+    emptyH:'The map is waiting for a first bottle', emptyP:'Log a wine and its appellation turns wine-red. The regions around it get a faint tint.',
+    wine:'Wine', producer:'Producer', vintage:'Vintage', color:'Style', region:'Appellation', date:'Date', rating:'Rating', price:'Price', notes:'Notes',
+    save:'Save', cancel:'Cancel', del:'Delete', confirmDel:'Yes, delete', newB:'New bottle', editB:'Bottle', pickReg:'Start typing a name',
+    needReg:'Pick an appellation from the list.', needWine:'Enter the wine or the producer.',
+    colors:{red:'Red',white:'White',rose:'Rosé',orange:'Orange',sparkling:'Sparkling',sweet:'Sweet',fortified:'Fortified'},
+    savedDb:'Entries live in this atlas\'s private storage: only you can see them.', savedLocal:'Entries live in this browser only. Keep a copy.', dbWait:'Connecting storage…', dbLate:'Storage is not answering yet. Showing what is here.',
+    backup:'Backup', copy:'Copy JSON', copied:'Copied.', importL:'Paste JSON to import', doImport:'Import', imported:'Imported: {n}.',
+    soilsIntro:'Soil decides how a vine drinks and holds heat. Pick one to see the classic regions where it matters most.',
+    cards:'Regions with notes', random:'A random classic region',
+    srcNote:'EU boundaries: Candiago et al. 2022, CC BY 4.0, drawn from municipality borders, so approximate. US: UC Davis AVA Project.',
+    aka:'Also', top:'Top-level region', pdo:'Protected designation of origin (PDO)', zone:'Wine zone', subz:'Subregion, approximate outline', zoneTag:'zone', ledeZ:'{kind} in {where}.', zoneN:'{n} appellations inside.', zoneSrc:'Zone outline and facts: Wine-Searcher.', cardSrc:'Facts: Wine-Searcher, text our own.', genSrc:'General knowledge, not from Wine-Searcher; own text.', webSrc:'Facts cross-checked on several sites, own text. Sources:', web1Src:'Facts from one reference site (the second was unavailable), own text. Source:', ava:'American Viticultural Area (AVA)',
+    lede:'{kind} in {where}, {area} km².', inside:'Part of {p}.', subsN:'{n} appellations inside.',
+    kRegion:'Region', kState:'State', kSub:'Sub-region', kApp:'Appellation', kAva:'AVA', capRegions:'Regions', capStates:'States', capSubs:'Sub-regions', capApps:'Appellations', capLoose:'Standalone appellations',
+    lvCountry:'Country', lvRegion:'Region', lvSub:'Sub-region', lvApp:'Appellation', insideT:'Inside', showMore:'Show {n} more', secAbout:'About the region', secSoil:'Soils and climate', secGrapes:'Grapes',
+    ledeG:'{kind}: {where}. Inside: {n}.', ledeSub:'{kind}, {where}. Inside: {n}.', ledeApp:'{kind}, {where}, {area} km².', pathSep:' › ', vGlobe:'Globe', vFlat:'Flat', vSat:'Satellite', vScheme:'Acrylic', v3d:'3D', vGroup:'Map view',
+    photo:'Bottle photo', addPhoto:'Add photo', changePhoto:'Replace', removePhoto:'Remove', photoBusy:'Processing photo…', photoFail:'Could not read this photo. Try another.', saving:'Saving…', photoHint:'Take a shot or pick from the gallery. The photo is compressed.'}
+};
+const ls = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
+let lang = ls.get('wad.lang') || 'uk'; if(!L[lang]) lang = 'uk';
+const t = (k, v) => { let s = L[lang][k] ?? L.en[k] ?? k; if(v && typeof s === 'string') for(const x in v) s = s.replace('{'+x+'}', v[x]); return s };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tx = o => o ? (o[lang] ?? o.en ?? '') : '';
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? '' : Number(n).toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB');
+const dn = {};
+function ctryName(c){
+  if(c === 'BE+NL') return ctryName('BE') + ' / ' + ctryName('NL');
+  try{ return (dn[lang] ??= new Intl.DisplayNames([lang], {type:'region'})).of(c) }catch{ return c }
+}
+const mainName = n => n.split(' / ')[0].trim();
+let NM = { uk:{}, lat:{} };
+const locName = r => (lang === 'uk' ? NM.uk[r.id] : NM.lat[r.id]) || mainName(r.n);
+const origName = r => { const o = mainName(r.n); return o === locName(r) ? '' : o };
+const fullName = r => { const o = origName(r); return o ? `${locName(r)} (${o})` : locName(r) };
+const akaNames = n => n.split(' / ').slice(1).map(s=>s.trim()).filter(Boolean);
+const isoShort = c => c === 'BE+NL' ? 'BE' : c;
+
+// ---------- search normalisation (Latin, Greek, Cyrillic) ----------
+const GR = {α:'a',β:'v',γ:'g',δ:'d',ε:'e',ζ:'z',η:'i',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'y',φ:'f',χ:'ch',ψ:'ps',ω:'o'};
+const CY = {а:'a',б:'b',в:'v',г:'g',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'i',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'a',ь:'',ю:'yu',я:'ya'};
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[α-ως]/g,c=>GR[c]||c).replace(/[а-яґєії]/g,c=>CY[c]??c).replace(/[^a-z0-9]+/g,' ').trim();
+
+// ---------- state ----------
+const S = { view:'map', sel:null, soil:null, bottles:[], mode:'local', dbNote:'', hov:null, det:{} };
+let R = [], byId = {}, kids = {}, byCtry = {}, map = null, mapReady = false, CL = [];
+const LKEY = 'wad.bottles.v1';
+
+// ---------- storage ----------
+let dbCol = null, assets = null;
+const loadLocal = () => { try{ return JSON.parse(ls.get(LKEY) || '[]') }catch{ return [] } };
+const saveLocal = () => ls.set(LKEY, JSON.stringify(S.bottles));
+const clean = b => JSON.parse(JSON.stringify(b));
+S.bottles = loadLocal();
+async function initDb(){
+  if(!self.claude?.use) return;
+  claude.use('assets').then(a => { assets = a }).catch(() => {});
+  S.dbNote = t('dbWait'); renderSide();
+  let db = null, user = null;
+  try{ [db, user] = await Promise.all([claude.use('db'), claude.use('user')]) }catch{}
+  const id = user ? await user.id().catch(()=>null) : null;
+  if(!db || !id){ S.dbNote = ''; renderSide(); return }
+  dbCol = db.collection('data/users/' + id);
+  const timer = setTimeout(()=>{ S.dbNote = t('dbLate'); renderSide() }, 10000);
+  let migrated = false;
+  dbCol.onSnapshot(async snap => {
+    const list = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    if(!snap.metadata.fromCache){
+      clearTimeout(timer); S.dbNote = '';
+      if(!migrated){ migrated = true;
+        const local = loadLocal(), have = new Set(list.map(b=>b.id));
+        for(const b of local) if(!have.has(b.id)){ try{ await dbCol.doc(b.id).set(clean(b)); list.push(b) }catch{} }
+        if(local.length) ls.set(LKEY, '[]');
+      }
+    }
+    S.mode = 'db'; S.bottles = list; changed();
+  }, () => { clearTimeout(timer); dbCol = null; S.mode = 'local'; S.dbNote = ''; renderSide() });
+}
+async function putBottle(b){
+  const i = S.bottles.findIndex(x=>x.id===b.id);
+  if(i >= 0) S.bottles[i] = b; else S.bottles.push(b);
+  if(dbCol && S.mode==='db') await dbCol.doc(b.id).set(clean(b)); else saveLocal();
+  changed();
+}
+async function delBottle(id){
+  const old = S.bottles.find(b=>b.id===id)?.img;
+  S.bottles = S.bottles.filter(b=>b.id!==id);
+  if(dbCol && S.mode==='db') await dbCol.doc(id).delete(); else saveLocal();
+  changed();
+  if(old && assets){ try{ await assets.delete(old) }catch(err){ console.error(err) } }
+}
+const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+// ---------- derived ----------
+function counts(){
+  const n = {}, anc = new Set();
+  for(const b of S.bottles){ if(!byId[b.region]) continue; n[b.region] = (n[b.region]||0) + 1; let p = byId[b.region].p; while(p){ anc.add(p); p = byId[p]?.p } }
+  return { n, anc };
+}
+function subtreeCount(id, n){ let s = n[id] || 0; for(const k of kids[id] || []) s += subtreeCount(k, n); return s }
+function changed(){ applyStates(); renderSide(); renderInsp(); drawLabels() }
+
+// ---------- chrome ----------
+function renderChrome(){
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  { const w = t('title').split(' '); $('ttl').innerHTML = esc(w[0]) + (w.length > 1 ? ' <b>' + esc(w.slice(1).join(' ')) + '</b>' : '') }
+  $('sub').textContent = t('sub', { n: fmt(R.filter(r=>!r.zone && !r.sub).length || 1453) });
+  $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search'));
+  for(const b of $('nav').children){ b.textContent = t(b.dataset.v); b.setAttribute('aria-current', b.dataset.v === S.view) }
+  for(const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === lang);
+  $('jump').innerHTML = [['europe',[-10,35,30,58]],['usa',[-125,25,-67,49]],['world',[-150,-45,160,70]]].map(([k,b])=>`<button type="button" data-bb="${b}">${esc(t(k))}</button>`).join('');
+  $('legend').innerHTML = `<span><i></i>${esc(t('legTasted'))}</span><span><i class="anc"></i>${esc(t('legAnc'))}</span><span><i class="sel"></i>${esc(t('legSel'))}</span>`;
+  $('side').setAttribute('aria-label', t('title')); $('hideSide').setAttribute('aria-label', lang === 'uk' ? 'Сховати панель' : 'Hide panel'); $('showSide').setAttribute('aria-label', lang === 'uk' ? 'Показати панель' : 'Show panel'); $('showTxt').textContent = lang === 'uk' ? 'Атлас' : 'Atlas';
+}
+$('nav').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if(v){ S.view = v; if(v !== 'study') setSoil(null); location.hash = v; renderChrome(); renderSide(); snap() } });
+$('lang').addEventListener('click', e => { const l = e.target.closest('button')?.dataset.l; if(l){ lang = l; ls.set('wad.lang', l); renderChrome(); renderSide(); renderInsp(); drawLabels(); snap(); window.dispatchEvent(new Event('atlas-lang')) } });
+let sideOff = (()=>{ try{ return localStorage.getItem('atlas-side') === 'off' }catch(e){ return false } })();
+function applySide(focus){ document.body.classList.toggle('side-off', sideOff); $('showSide').hidden = !sideOff; try{ localStorage.setItem('atlas-side', sideOff ? 'off' : 'on') }catch(e){}
+  if(focus) (sideOff ? $('showSide') : $('hideSide')).focus(); setTimeout(() => { if(typeof drawLabels === 'function') drawLabels() }, 520) }
+$('hideSide').addEventListener('click', () => { sideOff = true; applySide(true) });
+$('showSide').addEventListener('click', () => { sideOff = false; applySide(true) });
+applySide(false);
+const DETS = ['auto','c','r','a'], DETL = { uk:['Авто','Країни','Регіони','Усе','Деталізація'], en:['Auto','Countries','Regions','All','Detail'] };
+let DET = (()=>{ try{ return localStorage.getItem('atlas-det') || 'auto' }catch(e){ return 'auto' } })();
+$('jump').addEventListener('click', e => { const bb = e.target.closest('button')?.dataset.bb; if(bb && map){ S.ctry = null; zThr = 99; select(null); const b = bb.split(',').map(Number); map.fitBounds([[b[0],b[1]],[b[2],b[3]]], {padding:pad()}) } });
+
+// ---------- search ----------
+function doSearch(){
+  const q = norm($('q').value), hits = $('hits');
+  if(q.length < 2){ hits.innerHTML = ''; return }
+  const res = [];
+  for(const r of R){ const i = r._k.indexOf(q); if(i >= 0) res.push([i===0 || r._k[i-1]===' ' ? 0 : 1, locName(r).length, r]) }
+  res.sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
+  hits.innerHTML = res.slice(0,40).map(([,,r],i)=>`<li><button type="button" data-id="${esc(r.id)}" class="${i===0?'on':''}"><span>${esc(fullName(r))}</span><small>${esc(hitPath(r))}</small></button></li>`).join('');
+}
+$('q').addEventListener('input', doSearch);
+$('q').addEventListener('keydown', e => {
+  const hs = [...$('hits').querySelectorAll('button')]; let i = hs.findIndex(b=>b.classList.contains('on'));
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(!hs.length) return; hs[i]?.classList.remove('on'); i = (i + (e.key==='ArrowDown'?1:-1) + hs.length) % hs.length; hs[i].classList.add('on'); hs[i].scrollIntoView({block:'nearest'}) }
+  if(e.key === 'Enter' && hs[i]){ select(hs[i].dataset.id, true); $('q').value = ''; $('hits').innerHTML = '' }
+  if(e.key === 'Escape'){ $('q').value = ''; $('hits').innerHTML = '' }
+});
+$('hits').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ select(b.dataset.id, true); $('q').value = ''; $('hits').innerHTML = '' } });
+
+// ---------- side panel ----------
+const ICON = { close:'<path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', chev:'<path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', star:'<path d="M8 1.6l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.2 4.1 13.4l.9-4.3-3.2-3 4.3-.5z" fill="currentColor"/>' };
+const ic = k => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
+const stars = n => n ? `<span class="stars" role="img" aria-label="${n}/5">${ic('star').repeat(n)}</span>` : '';
+const safeSrc = u => /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|\/_blob\/[\w-]+)$/.test(u || '') ? u : '';
+const photoThumb = b => safeSrc(b.thumb) || (b.img ? safeSrc('/_blob/' + b.img) : '') || safeSrc(b.big);
+const photoFull = b => (b.img ? safeSrc('/_blob/' + b.img) : '') || safeSrc(b.big) || safeSrc(b.thumb);
+function bottleRow(b, showRegion){
+  const r = byId[b.region], th = photoThumb(b);
+  const meta = [b.producer && b.wine ? b.producer : '', showRegion && r ? locName(r) : '', t('colors')[b.color] || ''].filter(Boolean).join(', ');
+  return `<button type="button" class="bottle${th ? ' hasph' : ''}" data-edit="${esc(b.id)}">${th ? `<img class="ph" src="${esc(th)}" alt="" loading="lazy">` : ''}<span class="bt">${esc(b.wine || b.producer || '')}${b.vintage ? ' ' + esc(b.vintage) : ''}</span><span class="bm">${esc(meta)}</span><span class="bs">${stars(+b.rating)}<span class="num">${esc(b.date || '')}</span></span></button>`;
+}
+function renderSide(){
+  const el = $('sideBody');
+  if(!R.length){ el.innerHTML = ''; return }
+  el.innerHTML = S.view === 'diary' ? diaryHtml() : S.view === 'study' ? studyHtml() : treeHtml();
+}
+// kind of a node: region / state (a zone that groups appellations), sub-region, or appellation
+function kindOf(r){
+  if(r.zone) return r.k || (byId[r.p] ? 'sub' : 'region');
+  if(r.sub) return 'sub';
+  if(!byId[r.p] && (kids[r.id]?.length)) return 'region';
+  return 'app';
+}
+const kindName = r => { const k = kindOf(r); return t(k === 'region' ? 'kRegion' : k === 'state' ? 'kState' : k === 'sub' ? 'kSub' : (r.c === 'US' ? 'kAva' : 'kApp')) };
+const byName = (a,b) => locName(a).localeCompare(locName(b), lang);
+const isGroup = r => r.zone || r.sub || (!byId[r.p] && !!kids[r.id]?.length);
+const hitPath = r => { const q = pathOf(r).split(t('pathSep')); return q.length > 2 ? q[0] + t('pathSep') + q[q.length-1] : q.join(t('pathSep')) };
+function pathOf(r){ const out = []; let p = r.p; while(p && byId[p]){ out.unshift(locName(byId[p])); p = byId[p].p } return [ctryName(r.c), ...out].join(t('pathSep')) }
+function treeHtml(){
+  const { n } = counts();
+  const cs = Object.keys(byCtry).sort((a,b)=>ctryName(a).localeCompare(ctryName(b), lang));
+  return `<p class="levels"><b>${esc(t('lvCountry'))}</b><i>›</i><b>${esc(t('lvRegion'))}</b><i>›</i><b>${esc(t('lvSub'))}</b><i>›</i><span>${esc(t('lvApp'))}</span></p><div class="tree">` + cs.map(c => {
+    const tops = byCtry[c], all = R.filter(r=>r.c===c && !r.zone && !r.sub).length, mine = tops.reduce((s,r)=>s+subtreeCount(r.id,n),0);
+    return `<div class="node c"><button type="button" class="tw" data-tw="c:${esc(c)}" aria-expanded="false" aria-label="${esc(ctryName(c))}">${ic('chev')}</button><button type="button" class="nm" data-tw="c:${esc(c)}" data-fit="${esc(c)}"><span class="iso">${esc(isoShort(c))}</span><span>${esc(ctryName(c))}</span></button>${mine?`<span class="mine num">${mine}</span>`:''}<span class="cnt num">${fmt(all)}</span></div><div class="sub" hidden data-sub="c:${esc(c)}"></div>`;
+  }).join('') + `</div><p class="src">${esc(t('srcNote'))}</p>`;
+}
+function nodeRow(r, n){
+  const k = kids[r.id]?.length || 0, mine = subtreeCount(r.id, n), kd = kindOf(r);
+  const tag = kd === 'sub' ? `<span class="ztag s">${esc(t('kSub'))}</span>` : '';
+  const orig = r.zone ? '' : origName(r);
+  return `<div class="node ${isGroup(r)?'z':'a'}"><button type="button" class="tw" data-tw="${esc(r.id)}" aria-expanded="false" ${k?'':'disabled'} aria-label="${esc(locName(r))}">${ic('chev')}</button><button type="button" class="nm" data-id="${esc(r.id)}"><span>${esc(locName(r))}${orig ? ` <span class="o">(${esc(orig)})</span>` : ''}${tag}</span></button>${mine?`<span class="mine num">${mine}</span>`:''}${k?`<span class="cnt num">${k}</span>`:''}</div>${k?`<div class="sub" hidden data-sub="${esc(r.id)}"></div>`:''}`;
+}
+// groups (regions, states, sub-regions) first, then plain appellations, each under a short caption
+function nodesHtml(list, top){
+  const { n } = counts(), regs = list.filter(isGroup).sort(byName), apps = list.filter(r=>!isGroup(r)).sort(byName);
+  const cap = k => `<div class="cap">${esc(t(k))}</div>`;
+  if(regs.length && apps.length){
+    const rk = top ? (regs.every(r=>r.k==='state') ? 'capStates' : 'capRegions') : 'capSubs';
+    return cap(rk) + regs.map(r=>nodeRow(r,n)).join('') + cap(top ? 'capLoose' : 'capApps') + apps.map(r=>nodeRow(r,n)).join('');
+  }
+  return regs.concat(apps).map(r=>nodeRow(r,n)).join('');
+}
+function toggleNode(key, root){
+  const sub = root.querySelector(`[data-sub="${CSS.escape(key)}"]`); if(!sub) return;
+  if(!sub.innerHTML) sub.innerHTML = key.startsWith('c:') ? nodesHtml(byCtry[key.slice(2)], true) : nodesHtml((kids[key] || []).map(i=>byId[i]), false);
+  sub.hidden = !sub.hidden;
+  if(!sub.hidden) for(const sib of sub.parentElement.children){ // one branch open per level keeps the list short
+    if(sib !== sub && sib.dataset?.sub && !sib.hidden){ sib.hidden = true; root.querySelector(`.tw[data-tw="${CSS.escape(sib.dataset.sub)}"]`)?.setAttribute('aria-expanded', 'false') }
+  }
+  const tw = root.querySelector(`.tw[data-tw="${CSS.escape(key)}"]`); if(tw) tw.setAttribute('aria-expanded', !sub.hidden);
+  if(!sub.hidden && root.id === 'sideBody') sub.previousElementSibling?.scrollIntoView({ block:'start' });
+}
+function expandTo(id){
+  const root = $('sideBody'), r = byId[id]; if(S.view !== 'map' || !r) return;
+  const chain = []; let p = r.p; while(p && byId[p]){ chain.unshift(p); p = byId[p].p }
+  for(const key of ['c:' + r.c, ...chain]){ const sub = root.querySelector(`[data-sub="${CSS.escape(key)}"]`); if(sub && sub.hidden) toggleNode(key, root) }
+  root.querySelectorAll('.nm.cur').forEach(e => e.classList.remove('cur'));
+  const el = root.querySelector(`.nm[data-id="${CSS.escape(id)}"]`); if(el){ el.classList.add('cur'); el.scrollIntoView({ block:'nearest' }) }
+}
+function diaryHtml(){
+  const bs = S.bottles.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.ts||0)-(a.ts||0));
+  const { n } = counts(), cs = {};
+  for(const b of bs){ const r = byId[b.region]; if(r) cs[r.c] = (cs[r.c]||0) + 1 }
+  const top = Object.entries(cs).sort((a,b)=>b[1]-a[1]), max = top[0]?.[1] || 1;
+  const note = S.dbNote || (S.mode === 'db' ? t('savedDb') : t('savedLocal'));
+  if(!bs.length) return `<div class="empty"><h2>${esc(t('emptyH'))}</h2><p class="mute">${esc(t('emptyP'))}</p><button type="button" class="btn pri" data-add="">${esc(t('add'))}</button></div><p class="src">${esc(note)}</p>${backupHtml()}`;
+  return `<div class="kpis"><div><b class="num">${bs.length}</b><span>${esc(t('bottles'))}</span></div><div><b class="num">${Object.keys(n).length}</b><span>${esc(t('regions'))}</span></div><div><b class="num">${top.length}</b><span>${esc(t('ctry'))}</span></div></div>
+  <button type="button" class="btn pri" data-add="">${esc(t('add'))}</button>
+  <section><h3 class="lbl">${esc(t('byCountry'))}</h3><div class="bars">${top.map(([c,v])=>`<div class="bar"><span>${esc(ctryName(c))}</span><i style="width:${v/max*100}%"></i><span class="num">${v}</span></div>`).join('')}</div></section>
+  <section><h3 class="lbl">${esc(t('recent'))}</h3><div>${bs.map(b=>bottleRow(b,true)).join('')}</div></section>
+  <p class="src">${esc(note)}</p>${backupHtml()}`;
+}
+function backupHtml(){
+  return `<details><summary>${esc(t('backup'))}</summary><div class="stack more">
+    <div class="row"><button type="button" class="btn" id="copyBtn">${esc(t('copy'))}</button><span class="small mute" id="copyMsg" role="status"></span></div>
+    <div class="f"><label for="imp">${esc(t('importL'))}</label><textarea class="field" id="imp" rows="3"></textarea></div>
+    <div class="row"><button type="button" class="btn" id="impBtn">${esc(t('doImport'))}</button><span class="small mute" id="impMsg" role="status"></span></div></div></details>`;
+}
+function studyHtml(){
+  const curated = Object.keys(STUDY).filter(id=>byId[id]);
+  const byC = {}; for(const id of curated) (byC[byId[id].c] ??= []).push(id);
+  const soilRegs = S.soil ? curated.filter(id=>STUDY[id].so.includes(S.soil)) : [];
+  return `<p class="small mute">${esc(t('soilsIntro'))}</p>
+  <div>${Object.entries(SOILS).map(([k,s])=>`<button type="button" class="soilrow" data-soil="${esc(k)}" aria-pressed="${S.soil===k}"><b>${esc(tx(s))}</b><span>${esc(tx(s.d))}</span></button>${S.soil===k?`<div class="chips soilchips">${soilRegs.map(id=>`<button type="button" class="chip" data-id="${esc(id)}">${esc(locName(byId[id]))}</button>`).join('')}</div>`:''}`).join('')}</div>
+  <section><h3 class="lbl">${esc(t('cards'))}</h3><div class="stack">${Object.keys(byC).sort((a,b)=>ctryName(a).localeCompare(ctryName(b),lang)).map(c=>`<div><div class="cardc">${esc(ctryName(c))}</div><div class="chips">${byC[c].map(id=>`<button type="button" class="chip" data-id="${esc(id)}">${esc(locName(byId[id]))}</button>`).join('')}</div></div>`).join('')}</div></section>
+  <button type="button" class="btn" id="randBtn">${esc(t('random'))}</button>`;
+}
+
+// ---------- inspector ----------
+function grapeChip(g){ const m = g.match(/^(.*?)\s+(B|N|Rs|Rg|G)$/); return `<span class="chip"><span class="g ${m?m[2]:''}"></span>${esc(m?m[1]:g)}</span>` }
+function sec(key, title, body, openDef){
+  const o = S.det[key] ?? openDef;
+  return `<details class="sec" data-k="${esc(key)}"${o ? ' open' : ''}><summary>${esc(title)}</summary><div class="body">${body}</div></details>`;
+}
+function insideHtml(ks){
+  const { n } = counts(), cap = 8;
+  const row = k => { const kk = kids[k.id]?.length || 0, m = subtreeCount(k.id, n);
+    return `<button type="button" class="prow" data-id="${esc(k.id)}"><span>${esc(locName(k))}${origName(k) ? ` <span class="mute">(${esc(origName(k))})</span>` : ''}</span>${m ? `<span class="mine num">${m}</span>` : ''}${kk ? `<span class="k2 num">${kk}</span>` : ''}</button>`; };
+  const block = (title, arr) => !arr.length ? '' : `<section><h3 class="lbl">${esc(title)} <span class="num">${arr.length}</span></h3><div class="plist">${arr.slice(0, cap).map(row).join('')}</div>${arr.length > cap ? `<details class="more"><summary>${esc(t('showMore', { n: arr.length - cap }))}</summary><div class="plist">${arr.slice(cap).map(row).join('')}</div></details>` : ''}</section>`;
+  const regs = ks.filter(isGroup).sort(byName), apps = ks.filter(k=>!isGroup(k)).sort(byName);
+  return block(t('capSubs'), regs) + block(t('capApps'), apps);
+}
+function renderInsp(){
+  const box = $('insp'), id = S.sel, r = byId[id];
+  document.body.classList.toggle('has-insp', !!r);
+  if(!r){ box.hidden = true; return }
+  box.hidden = false;
+  const chain = []; let p = r.p; while(p && byId[p]){ chain.unshift(byId[p]); p = byId[p].p }
+  const mine = S.bottles.filter(b=>b.region===id);
+  const st = STUDY[id], ks = (kids[id] || []).map(i=>byId[i]), kd = kindOf(r);
+  const where = r.c === 'US' ? (r.st && !r.zone ? r.st + ', ' : '') + ctryName('US') : ctryName(r.c);
+  const lede = r.zone || r.sub
+    ? t(kd === 'sub' ? 'ledeSub' : 'ledeG', { kind: kindName(r), where, n: r._n ?? ks.length })
+    : t('ledeApp', { kind: kindName(r), where, area: fmt(Math.round(r.a)) }) + (chain.length ? ' ' + t('inside', { p: locName(chain[chain.length-1]) }) : '') + (ks.length ? ' ' + t('subsN', { n: ks.length }) : '');
+  const facts = [[t('area'), r.a ? fmt(Math.round(r.a)) + ' ' + t('km2') : null], [t('reg'), r.reg ? r.reg.slice(0,4) : null],
+    [t('yield'), r.yh ? fmt(r.yh) + ' ' + t('perha') : (r.yk ? fmt(r.yk) + ' ' + t('kgha') : null)], [t('dens'), r.dn ? fmt(r.dn) + ' ' + t('vha') : null],
+    [t('irr'), r.ir ? (r.ir==='Allowed' ? t('yes') : r.ir==='Prohibited' ? t('no') : t('both')) : null]].filter(x=>x[1]);
+  const grapes = (st ? `<div class="chips">${st.gr.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>` : '') + (r.vm?.length ? `<div><div class="lbl">${esc(t('mainGr'))}</div><div class="chips">${r.vm.map(grapeChip).join('')}</div>${r.vo?.length ? `<details class="more"><summary>${esc(t('otherGr', { n: r.vo.length }))}</summary><div class="chips">${r.vo.map(grapeChip).join('')}</div></details>` : ''}</div>` : '');
+  const soils = st ? st.so.map(s=>`<div class="soil"><b>${esc(tx(SOILS[s]))}</b><span>${esc(tx(SOILS[s].d))}</span></div>`).join('') + `<div><div class="lbl">${esc(t('climate'))}</div><p>${esc(tx(st.cl))}</p></div>` : '';
+  const secs = (soils ? sec('soil', t('secSoil'), soils, false) : '') + (grapes ? sec('grapes', t('secGrapes'), grapes, false) : '') + (facts.length ? sec('rules', t('facts'), `<dl class="kv">${facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`, false) : '');
+  $('inspBody').innerHTML = `
+  <div class="title"><div class="crumbs"><button type="button" data-fit="${esc(r.c)}">${esc(ctryName(r.c))}</button>${chain.map(c=>`<i>›</i><button type="button" data-id="${esc(c.id)}">${esc(locName(c))}</button>`).join('')}</div>
+    <button type="button" class="btn icon" id="closeInsp" aria-label="${esc(t('close'))}">${ic('close')}</button></div>
+  <div class="stack" style="gap:0"><span class="kind">${esc(kindName(r))}</span><h2 class="rh">${esc(locName(r))}</h2>${origName(r) ? `<p class="orig">(${esc(origName(r))})</p>` : ''}${akaNames(r.n).length ? `<p class="small mute aka">${esc(t('aka'))}: ${esc(akaNames(r.n).join(', '))}</p>` : ''}</div>
+  <p class="lede">${esc(lede)}</p>
+  <button type="button" class="btn pri" data-add="${esc(id)}">${esc(t('add'))}</button>
+  ${r.f ? `<p class="note">${esc(r.f[lang] || r.f.en)}</p><p class="small mute src">${esc(t(r.f.s === 'web' ? 'webSrc' : r.f.s === 'web1' ? 'web1Src' : r.zone ? 'zoneSrc' : r.f.s === 'gen' ? 'genSrc' : 'cardSrc'))}${(r.f.src||[]).map(u=>{let d=u;try{d=new URL(u).hostname.replace(/^www\./,'')}catch(e){};return ' <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' ·')}</p>` : ''}
+  ${st ? `<p class="note">${esc(tx(st.tx))}</p>` : ''}
+  ${ks.length ? insideHtml(ks) : ''}
+  ${mine.length ? `<section><h3 class="lbl">${esc(t('myHere'))}</h3><div>${mine.map(b=>bottleRow(b,false)).join('')}</div></section>` : ''}
+  ${secs ? `<div class="secs">${secs}</div>` : ''}
+  <p class="src">${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.c==='US' ? t('cfr') : t('spec'))}</a>. ` : ''}${esc(t('srcNote'))}</p>`;
+  $('inspBody').scrollTop = 0;
+}
+$('inspBody').addEventListener('toggle', e => { const k = e.target.dataset?.k; if(k) S.det[k] = e.target.open }, true);
+
+// ---------- clicks in panels ----------
+async function panelClick(e){
+  const el = e.target.closest('button'); if(!el) return;
+  const root = e.currentTarget;
+  if(el.dataset.fit) focusCountry(el.dataset.fit);
+  if(el.dataset.tw) return toggleNode(el.dataset.tw, root);
+  if(el.dataset.id) return select(el.dataset.id, true);
+  if(el.dataset.edit) return openForm(S.bottles.find(b=>b.id===el.dataset.edit));
+  if('add' in el.dataset) return openForm({ region: el.dataset.add || S.sel || '' });
+  if(el.dataset.soil) return setSoil(S.soil === el.dataset.soil ? null : el.dataset.soil);
+  if(el.id === 'closeInsp'){ const r = byId[S.sel]; return r && byId[r.p] ? select(r.p, true) : focusCountry(r ? r.c : S.ctry) }
+  if(el.id === 'randBtn'){ const ks = Object.keys(STUDY).filter(id=>byId[id]); return select(ks[Math.floor(Math.random()*ks.length)], true) }
+  if(el.id === 'copyBtn'){ try{ await navigator.clipboard.writeText(JSON.stringify(S.bottles, null, 1)); $('copyMsg').textContent = t('copied') }catch{ $('imp').value = JSON.stringify(S.bottles); $('imp').select() } return }
+  if(el.id === 'impBtn'){ try{ const arr = JSON.parse($('imp').value); let k = 0; for(const b of arr) if(b && byId[b.region]){ await putBottle({ ...b, id: b.id || newId() }); k++ } $('impMsg').textContent = t('imported', { n: k }) }catch(err){ $('impMsg').textContent = String(err.message || err) } }
+}
+$('sideBody').addEventListener('click', panelClick);
+$('inspBody').addEventListener('click', panelClick);
+
+function setSoil(k){
+  S.soil = k; applyStates(); drawLabels();
+  if(S.view === 'study') renderSide();
+  if(k) fitIds(Object.keys(STUDY).filter(id=>byId[id] && STUDY[id].so.includes(k)));
+}
+function pad(){ const w = innerWidth; if(w <= 860) return 24; return { top:60, bottom:40, left: sideOff ? 70 : 400, right: S.sel ? 430 : 40 } }
+function fitIds(ids){
+  if(!ids.length || !map) return;
+  let b = [180,90,-180,-90]; for(const id of ids){ const x = byId[id].bb; b = [Math.min(b[0],x[0]),Math.min(b[1],x[1]),Math.max(b[2],x[2]),Math.max(b[3],x[3])] }
+  map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 10 });
+}
+function fitCountry(c){ fitIds((byCtry[c] || []).map(r=>r.id)) }
+// drill-down: globe shows countries; a country shows its big regions; a region shows its sub-regions; zooming in reveals one level more
+let VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
+const groupsOf = list => { const g = list.filter(isGroup); return g.length >= 2 ? g : list };
+const levelKids = id => groupsOf((kids[id] || []).map(i=>byId[i]).filter(Boolean)).map(r=>r.id);
+const ctryTops = c => groupsOf(byCtry[c] || []).map(r=>r.id);
+const curCtry = () => byId[S.sel]?.c || S.ctry || null;
+function computeFocus(){
+  const r = byId[S.sel]; let base, all;
+  if(r){ base = levelKids(r.id); all = kids[r.id] || [];
+    if(!base.length){ const p = byId[r.p]; base = p ? levelKids(p.id) : ctryTops(r.c); all = [] } }
+  else if(S.ctry){ base = ctryTops(S.ctry); all = (byCtry[S.ctry] || []).map(x=>x.id) }
+  else { base = []; all = [] }
+  VIS = base.filter(id=>byId[id]?.bb).sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0)); const v = new Set(VIS);
+  VIS2 = new Set([...all.filter(id=>!v.has(id)), ...VIS.flatMap(id=>kids[id] || [])].filter(id=>byId[id] && id !== S.sel));
+}
+function targetZoom(b){ try{ return map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5 })?.zoom ?? map.getZoom() }catch(e){ return map.getZoom() } }
+function boundsOf(ids){ let b = [180,90,-180,-90]; for(const id of ids){ const x = byId[id]?.bb; if(x) b = [Math.min(b[0],x[0]),Math.min(b[1],x[1]),Math.max(b[2],x[2]),Math.max(b[3],x[3])] } return b }
+function focusCountry(c){
+  if(!c) return; S.ctry = c; S.sel = null; setSel(null); renderInsp(); if(innerWidth > 860 && S.view === 'map'){ const root = $('sideBody'), sub = root.querySelector('[data-sub="c:' + CSS.escape(c) + '"]'); if(sub && sub.hidden) toggleNode('c:' + c, root) }
+  const ids = (byCtry[c] || []).map(r=>r.id);
+  if(map && ids.length){ const b = boundsOf(ids); zThr = targetZoom(b) + 1.3; progMove = true; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 7, duration: 1600, curve: 1.4, essential: true }) }
+  refocus(); snap();
+}
+function refocus(){ computeFocus(); applyStates(); paintTheme(); drawLabels() }
+function select(id, fly){
+  S.sel = id || null; if(S.sel) S.ctry = byId[S.sel].c;
+  if(S.sel && map){ zThr = (fly ? targetZoom(byId[S.sel].bb) : map.getZoom()) + 1.3 }
+  setSel(S.sel); renderInsp(); drawLabels(); if(S.sel && innerWidth > 860) expandTo(S.sel);
+  if(S.sel && fly && map){ const b = byId[S.sel].bb; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5, duration: 1600, curve: 1.4, essential: true }) }
+  if(S.sel && innerWidth <= 860) scrollTo({ top: 0 });
+  refocus(); snap();
+}
+
+// ---------- form ----------
+let F = null;
+function dropForm(){ if(F?._new?.prev) URL.revokeObjectURL(F._new.prev); F = null }
+function openForm(b){
+  F = { id:'', wine:'', producer:'', vintage:'', color:'red', region:'', date: new Date().toLocaleDateString('sv'), rating:0, price:'', notes:'', img:'', thumb:'', big:'', ...b };
+  drawForm(); if(!$('ov').open) $('ov').showModal(); $('f_wine')?.focus(); snap();
+}
+// photo: decode once, then keep a full size (for storage), a small thumbnail and a mid-size copy for browsers without asset storage
+function loadImg(file){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { res(im); URL.revokeObjectURL(u) }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')) }; im.src = u }) }
+const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b) });
+async function prepPhoto(file){
+  const im = await loadImg(file), W = im.naturalWidth, H = im.naturalHeight;
+  if(!W || !H) throw new Error('empty');
+  const enc = (max, q) => new Promise((res, rej) => {
+    const k = Math.min(1, max / Math.max(W, H)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    c.toBlob(bl => bl ? res(bl) : rej(new Error('encode')), 'image/jpeg', q);
+  });
+  const full = await enc(1600, .82), th = await enc(360, .72), big = await enc(960, .74);
+  return { full, thumb: await blobToData(th), big: await blobToData(big), prev: URL.createObjectURL(full) };
+}
+function photoHtml(){
+  const cur = F._rm ? '' : (F._new ? F._new.prev : photoFull(F));
+  return `<div class="photo"><span class="lbl">${esc(t('photo'))}</span>
+    ${cur ? `<img class="pv" src="${esc(cur)}" alt="">` : ''}
+    <div class="row"><label class="btn filebtn">${esc(cur ? t('changePhoto') : t('addPhoto'))}<input type="file" id="f_photo" accept="image/*" ${F._busy ? 'disabled' : ''}></label>${cur ? `<button type="button" class="btn quiet" id="f_rmphoto" ${F._busy ? 'disabled' : ''}>${esc(t('removePhoto'))}</button>` : ''}</div>
+    <p class="small mute" role="status">${esc(F._busy ? t('photoBusy') : F._perr || (cur ? '' : t('photoHint')))}</p></div>`;
+}
+function drawForm(){
+  const r = byId[F.region];
+  $('form').innerHTML = `<h2>${esc(F.id ? t('editB') : t('newB'))}</h2>
+  ${photoHtml()}
+  <div class="f"><label for="f_wine">${esc(t('wine'))}</label><input class="field" id="f_wine" value="${esc(F.wine)}"></div>
+  <div class="grid2"><div class="f"><label for="f_producer">${esc(t('producer'))}</label><input class="field" id="f_producer" value="${esc(F.producer)}"></div>
+  <div class="f"><label for="f_vintage">${esc(t('vintage'))}</label><input class="field" id="f_vintage" inputmode="numeric" value="${esc(F.vintage)}"></div></div>
+  <div class="f rel"><label for="f_region">${esc(t('region'))}</label><input class="field" id="f_region" placeholder="${esc(t('pickReg'))}" value="${esc(r ? locName(r) + ', ' + ctryName(r.c) : '')}"><ul class="hits" id="f_hits"></ul></div>
+  <div class="grid2"><div class="f"><label for="f_color">${esc(t('color'))}</label><select class="field" id="f_color">${Object.entries(t('colors')).map(([k,v])=>`<option value="${k}" ${F.color===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
+  <div class="f"><label for="f_date">${esc(t('date'))}</label><input class="field" id="f_date" type="date" value="${esc(F.date)}"></div></div>
+  <div class="grid2"><div class="f"><span class="lbl">${esc(t('rating'))}</span><div class="rate" id="f_rate">${[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=F.rating?'on':''}" aria-label="${i}/5" aria-pressed="${i<=F.rating}">${ic('star')}</button>`).join('')}</div></div>
+  <div class="f"><label for="f_price">${esc(t('price'))}</label><input class="field" id="f_price" value="${esc(F.price)}"></div></div>
+  <div class="f"><label for="f_notes">${esc(t('notes'))}</label><textarea class="field" id="f_notes" rows="4">${esc(F.notes)}</textarea></div>
+  <p class="err" id="f_err" role="alert"></p>
+  <div class="row"><button class="btn pri" type="submit">${esc(t('save'))}</button><button class="btn quiet" type="button" id="f_cancel">${esc(t('cancel'))}</button>${F.id?`<button class="btn quiet del" type="button" id="f_del">${esc(t('del'))}</button>`:''}</div>`;
+}
+function readForm(){ for(const k of ['wine','producer','vintage','color','date','price','notes']){ const e = $('f_'+k); if(e) F[k] = e.value } }
+function closeForm(){ if($('ov').open) $('ov').close(); dropForm(); snap() }
+$('ov').addEventListener('close', () => { dropForm(); snap() });
+$('form').addEventListener('input', e => {
+  if(e.target.id === 'f_region'){
+    F.region = ''; const q = norm(e.target.value), h = $('f_hits');
+    if(q.length < 2){ h.innerHTML = ''; return }
+    const res = R.filter(r=>r._k.includes(q)).sort((a,b)=>(a._k.startsWith(q)?0:1)-(b._k.startsWith(q)?0:1) || a.n.length-b.n.length).slice(0,30);
+    h.innerHTML = res.map(r=>`<li><button type="button" data-pick="${esc(r.id)}"><span>${esc(fullName(r))}</span><small>${esc(hitPath(r))}</small></button></li>`).join('');
+  } else if(e.target.id !== 'f_photo') readForm();
+  snap();
+});
+$('form').addEventListener('change', async e => {
+  if(e.target.id !== 'f_photo') return;
+  const file = e.target.files?.[0]; if(!file || !F) return;
+  readForm(); F._busy = true; F._perr = ''; drawForm();
+  let made = null, bad = '';
+  try{ made = await prepPhoto(file) }catch(err){ console.error(err); bad = t('photoFail') }
+  if(!F){ if(made) URL.revokeObjectURL(made.prev); return }
+  readForm(); F._busy = false; F._perr = bad;
+  if(made){ if(F._new?.prev) URL.revokeObjectURL(F._new.prev); F._new = made; F._rm = false }
+  drawForm(); snap();
+});
+$('form').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.pick){ readForm(); F.region = b.dataset.pick; drawForm(); $('f_color').focus(); return }
+  if(b.dataset.r){ readForm(); F.rating = F.rating === +b.dataset.r ? 0 : +b.dataset.r; drawForm(); return }
+  if(b.id === 'f_rmphoto'){ readForm(); if(F._new?.prev) URL.revokeObjectURL(F._new.prev); F._new = null; F._rm = true; F._perr = ''; drawForm(); return }
+  if(b.id === 'f_cancel') return closeForm();
+  if(b.id === 'f_del'){ if(b.dataset.sure){ const id = F.id; closeForm(); await delBottle(id) } else { b.dataset.sure = '1'; b.textContent = t('confirmDel') } }
+});
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); readForm();
+  if(F._busy) return;
+  if(!byId[F.region]){ $('f_err').textContent = t('needReg'); $('f_region').focus(); return }
+  if(!F.wine.trim() && !F.producer.trim()){ $('f_err').textContent = t('needWine'); $('f_wine').focus(); return }
+  const sb = $('form').querySelector('[type=submit]'); sb.disabled = true; sb.textContent = t('saving');
+  const oldImg = F.img || '';
+  let img = F.img || '', thumb = F.thumb || '', big = F.big || '';
+  if(F._rm){ img = ''; thumb = ''; big = '' }
+  if(F._new){
+    thumb = F._new.thumb; img = ''; big = '';
+    if(assets){ try{ img = (await assets.upload(F._new.full)).id }catch(err){ console.error(err) } }
+    if(!img) big = F._new.big;
+  }
+  const b = { ...F, id: F.id || newId(), ts: F.ts || Date.now(), img, thumb, big };
+  for(const k of Object.keys(b)) if(k[0] === '_') delete b[k];
+  closeForm();
+  try{ await putBottle(b) }catch(err){ console.error(err) }
+  if(oldImg && oldImg !== img && assets){ try{ await assets.delete(oldImg) }catch(err){ console.error(err) } }
+  select(b.region, true);
+});
+$('ov').addEventListener('click', e => { if(e.target.id === 'ov') closeForm() });
+
+// ---------- map ----------
+const isDark = () => true;
+const PAL = () => { const cs = getComputedStyle(document.documentElement), m = isDark() ? 'd' : 'l', o = {}; for(const k of ['sea','land','border','halo','coast','line','gold','wine']) o[k] = cs.getPropertyValue(`--map-${k}-${m}`).trim();
+  if(map && map.getLayer && map.getLayer('sat') && map.getLayoutProperty('sat','visibility') !== 'none'){ o.line = '#f3e7c9'; o.gold = '#ffd27a'; o.wine = '#ff5a76'; o.border = '#ffffff'; o.halo = '#05070a'; o.coast = '#ffffff' } return o };
+const st = k => ['boolean', ['feature-state', k], false];
+const has = ['>', ['coalesce', ['feature-state','n'], 0], 0];
+const fillColor = p => ['case', st('sel'), p.gold, has, p.wine, st('hl'), p.gold, pastelS];
+const lineColor = p => ['case', st('sel'), p.gold, has, p.wine, st('hl'), p.gold, st('hov'), '#ffffff', p.line];
+const dp = ['coalesce', ['get','d'], 0];
+const dl = (a, b, c) => ['case', ['<=', dp, 0], a, ['==', dp, 1], b, c];  // outline strength by depth: top level, one in, deeper
+const lo = (a, b, c) => ['case', st('sel'), 1, st('kid'), .9, has, 1, st('hov'), .9, dl(a, b, c)];
+const PASTEL = ['#c9b3ab','#a9b8cc','#bcc596','#d8c9a8','#bfa9c6','#9fc7bd','#d6a9a3'], LANDC = ['#3a3331','#2f3743','#353a2b','#3c372e','#372f3d','#2c3936'];
+const pastel = ['match', ['%', ['coalesce', ['get','ci'], 0], 7], 0,PASTEL[0], 1,PASTEL[1], 2,PASTEL[2], 3,PASTEL[3], 4,PASTEL[4], 5,PASTEL[5], PASTEL[6]];
+const landColor = ['match', ['%', ['to-number', ['id'], 0], 6], 0,LANDC[0], 1,LANDC[1], 2,LANDC[2], 3,LANDC[3], 4,LANDC[4], LANDC[5]];
+const LC = c => ['case', st('sel'), 1, has, 1, st('hl'), 1, st('hov'), 1, st('vis'), .85, st('vis2'), c ? .45 : 0, 0];
+const lineOp = () => ['step', ['zoom'], LC(false), zThr, LC(true)];
+const pastelS = ['match', ['%', ['coalesce', ['feature-state','ci'], 0], 7], 0,PASTEL[0], 1,PASTEL[1], 2,PASTEL[2], 3,PASTEL[3], 4,PASTEL[4], 5,PASTEL[5], PASTEL[6]];
+const FC = c => ['case', st('sel'), .08, has, .7, st('hl'), .45, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .42, st('vis'), .22, st('vis2'), c ? .1 : 0, 0];
+const FD = ['case', has, .35, st('hl'), .3, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .18, ['any', st('vis'), st('vis2')], .05, 0];
+const fillOp = () => zThr < 11.5 ? ['step', ['zoom'], FC(false), zThr, FC(true), 11.5, FD] : ['step', ['zoom'], FC(false), 11.5, FD];
+const lineW = ['case', st('sel'), 2.6, st('hov'), 2.2, st('vis'), 1.3, .8];
+function paintTheme(){ if(!mapReady) return; const p = PAL();
+  map.setPaintProperty('bg','background-color',p.sea); map.setPaintProperty('borders','line-color',p.border); map.setPaintProperty('bhalo','line-color',p.halo); map.setPaintProperty('coast','line-color',p.coast);
+  map.setPaintProperty('rf','fill-color',fillColor(p)); map.setPaintProperty('rl','line-color',lineColor(p)); map.setPaintProperty('rf','fill-opacity',fillOp()); map.setPaintProperty('rl','line-opacity',lineOp()); map.setPaintProperty('rl','line-width',lineW); map.setPaintProperty('land','fill-opacity', curCtry() ? ['case', st('foc'), 1, .55] : 1); map.setPaintProperty('land','fill-color', map.getLayoutProperty('sat','visibility') === 'none' ? landColor : p.land);
+  try{ map.setSky({ 'sky-color':'#17181c', 'horizon-color':'#8d9aab', 'fog-color':'#17181c', 'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,.6,8,0] }) }catch(e){} }
+
+let prev = [];
+function applyStates(){
+  if(!mapReady) return;
+  for(const [src,id,k] of prev) map.setFeatureState({source:src, id}, { [k]: k === 'n' || k === 'ci' ? 0 : false });
+  prev = [];
+  const set = (id, k, v, src = 'reg') => { map.setFeatureState({source:src, id}, { [k]: v }); prev.push([src, id, k]) };
+  const { n } = counts();
+  for(const id in n) set(id, 'n', n[id]);
+  if(S.soil) for(const id in STUDY) if(byId[id] && STUDY[id].so.includes(S.soil)) set(id, 'hl', true);
+  VIS.forEach((id, i) => { set(id, 'vis', true); set(id, 'ci', i) });
+  for(const id of VIS2) set(id, 'vis2', true);
+  const cc = curCtry(); if(cc && NUM[cc]) set(Number(NUM[cc]), 'foc', true, 'w');
+}
+let lastSel = null;
+function setSel(id){ if(!mapReady) return; if(lastSel) map.setFeatureState({source:'reg', id:lastSel}, {sel:false}); lastSel = id; if(id) map.setFeatureState({source:'reg', id}, {sel:true}); applyStates() }
+
+// labels, by tier: countries and regions when zoomed out, appellations when zoomed in; never under a panel
+let labRaf = 0;
+function drawLabels(){ if(!mapReady || labRaf) return; labRaf = requestAnimationFrame(()=>{ labRaf = 0; paintLabels() }) }
+function paintLabels(){
+  const z = map.getZoom(), lab = $('labels').getBoundingClientRect(), W = lab.width, H = lab.height, out = [], boxes = [], cover = [];
+  if(innerWidth > 860) for(const id of ['side','insp','jump','legend','showSide']){ const el = $(id); if(!el || el.hidden) continue; const q = el.getBoundingClientRect(); if(q.width && q.height) cover.push([q.left - lab.left, q.top - lab.top, q.right - lab.left, q.bottom - lab.top]) }
+  const free = (x, y, w, h) => {
+    if(x-w/2 < 4 || x+w/2 > W-4 || y-h/2 < 4 || y+h/2 > H-4) return false;
+    for(const c of cover) if(x+w/2 > c[0]-6 && x-w/2 < c[2]+6 && y+h/2 > c[1]-6 && y-h/2 < c[3]+6) return false;
+    for(const b of boxes) if(Math.abs(b[0]-x) < (b[2]+w)/2+6 && Math.abs(b[1]-y) < (b[3]+h)/2+3) return false;
+    boxes.push([x,y,w,h]); return true };
+  const ctr = map.getCenter(), rad = Math.PI/180, globe = map.getProjection?.()?.type === 'globe';
+  const front = (lng, lat) => !globe || z > 5 || (Math.sin(lat*rad)*Math.sin(ctr.lat*rad) + Math.cos(lat*rad)*Math.cos(ctr.lat*rad)*Math.cos((lng-ctr.lng)*rad)) > .2;
+  const put = (lng, lat, text, cls, cw, id) => { if(!front(lng, lat)) return false; const p = map.project([lng, lat]); const w = text.length * cw, h = cls==='s' ? 22 : 14; if(free(p.x, p.y, w, h)){ out.push(`<span class="${cls}"${id ? ` data-id="${esc(id)}"` : ''} style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${esc(text)}</span>`); return true } return false };
+  const sel = byId[S.sel], show2 = z >= zThr;
+  if(sel && !VIS.includes(sel.id)) put(sel.ctr[0], sel.ctr[1], locName(sel), 's', 9.5);
+  for(const id of VIS){ const r = byId[id]; if(r?.ctr) put(r.ctr[0], r.ctr[1], locName(r), id === S.sel ? 's' : 'g', 7.4, id) }
+  if(!byCtry[curCtry()] || z < 4.2) for(const c of CL) put(c.x, c.y, c.name(), 'c', 7.4);
+  if(show2){ let cnt = 0; for(const id of [...VIS2].sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0))){ if(cnt > 40) break; const r = byId[id]; if(r?.ctr && put(r.ctr[0], r.ctr[1], locName(r), 'r', 6.6, id)) cnt++ } }
+  $('labels').innerHTML = out.join('');
+}
+
+async function fetchJson(url, onBytes){
+  const res = await fetch(url); if(!res.ok) throw new Error(url + ' ' + res.status);
+  const rd = res.body.getReader(), parts = [];
+  for(;;){ const { done, value } = await rd.read(); if(done) break; parts.push(value); onBytes(value.length) }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+const NUM = {AT:'040',BE:'056',BG:'100',CY:'196',CZ:'203',DE:'276',DK:'208',ES:'724',FR:'250',GB:'826',GR:'300',HR:'191',HU:'348',IT:'380',LU:'442',MT:'470',NL:'528',PT:'620',RO:'642',SI:'705',SK:'703',US:'840',UA:'804',MD:'498',GE:'268',CH:'756',RS:'688',PL:'616',TR:'792',MA:'504',DZ:'012',TN:'788',IE:'372',BA:'070',AL:'008',ME:'499',MK:'807',BY:'112',LT:'440',LV:'428',SE:'752',NO:'578',FI:'246',CA:'124',MX:'484',EE:'233'};
+function ringCentroid(r){ let a = 0, x = 0, y = 0; for(let i = 0, j = r.length-1; i < r.length; j = i++){ const f = r[j][0]*r[i][1] - r[i][0]*r[j][1]; a += f; x += (r[j][0]+r[i][0])*f; y += (r[j][1]+r[i][1])*f } return [x/(3*a), y/(3*a), Math.abs(a/2)] }
+let RS = [], ZS = [];
+// Wine-Searcher style zones: groups of appellations with no outline of their own
+function addZones(ZN){
+  for(const z of ZN){ const r = { id:z.id, c:z.c, n:z.n, p:z.p, zone:true, k:z.k, f:z.f, a:0 }; NM.uk[z.id] = z.uk; r._k = norm(z.n + ' ' + z.uk); R.push(r); byId[r.id] = r }
+  for(const z of ZN){ const ms = new Set(z.m); for(const m of z.m){ const r = byId[m]; if(r && !(r.p && ms.has(r.p))) r.p = z.id } }
+}
+function geoDesc(id, out = []){ for(const k of kids[id] || []){ if(byId[k].zone) geoDesc(k, out); else out.push(k) } return out }
+function zoneGeo(r){
+  if(r.bb) return; const ids = geoDesc(r.id); for(const k of kids[r.id] || []) if(byId[k].zone) zoneGeo(byId[k]);
+  let b = [180,90,-180,-90], x = 0, y = 0, w = 0;
+  for(const id of ids){ const q = byId[id]; b = [Math.min(b[0],q.bb[0]),Math.min(b[1],q.bb[1]),Math.max(b[2],q.bb[2]),Math.max(b[3],q.bb[3])]; x += q.ctr[0]*q.a; y += q.ctr[1]*q.a; w += q.a }
+  r.bb = b; r.ctr = w ? [x/w, y/w] : [(b[0]+b[2])/2, (b[1]+b[3])/2]; r.a = null; r._n = ids.length;
+}
+
+async function boot(){
+  renderChrome();
+  const total = 8.92e6; let got = 0;
+  const tick = n => { got += n; $('loadTxt').textContent = `${t('loading')}: ${(got/1e6).toFixed(1)} ${t('of')} ${(total/1e6).toFixed(1)} MB`; $('loadBar').style.transform = `scaleX(${Math.min(1, got/total)})` };
+  tick(0);
+  let regs, eu, us, world, ZN, CD, EX, GP, ZG;
+  try{ [regs, eu, us, world, NM, ZN, CD, EX, GP, ZG] = await Promise.all(['data/regions.json','data/eu.topo.json','data/us.topo.json','data/countries.topo.json','data/names.json','data/zones.json','data/cards.json','data/extra.json','data/groups.json','data/zonegeo.json'].map(u=>fetchJson(u, tick))) }
+  catch(err){ $('loadTxt').textContent = String(err.message || err); return }
+  R = regs; for(const x of EX.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const r of R){ if(r.id in EX.reparent) r.p = EX.reparent[r.id] || null; r._k = norm(r.n + ' ' + (NM.uk[r.id]||'') + ' ' + (NM.lat[r.id]||'') + (r.c==='US' ? ' usa ' + (r.st||'') : '')); byId[r.id] = r }
+  ZN = ZN.concat(GP); addZones(ZN); for(const id in CD) if(byId[id]) byId[id].f = CD[id];
+  for(const r of R){ if(r.p && byId[r.p]) (kids[r.p] ??= []).push(r.id); else (byCtry[r.c] ??= []).push(r) }
+  for(const z of ZN) zoneGeo(byId[z.id]);
+  for(const r of R){ if(r.zone) continue; const bw=(r.bb[2]-r.bb[0])*111*Math.cos(r.ctr[1]*Math.PI/180), bh=(r.bb[3]-r.bb[1])*111; r._sp = r.a/(bw*bh) < 0.12 }
+  ZS = R.filter(r=>r.zone || kindOf(r) === 'region');
+  RS = R.filter(r=>!r.zone && kindOf(r) !== 'region' && !(byId[r.p] && Math.abs(byId[r.p].a - r.a) < 0.5)).sort((a,b)=>b.a-a.a);
+  if(S.sel && !byId[S.sel]) S.sel = null;
+  renderChrome(); renderSide(); renderInsp();
+  const fc = [eu, us].flatMap(tp => topojson.feature(tp, Object.values(tp.objects)[0]).features).concat(EX.features, ZG.features);
+  const gdep = r => { let d = 0, p = r.p; while(p && byId[p]){ if(!byId[p].zone) d++; p = byId[p].p } return d };
+  const topOf = r => { let q = r; while(q.p && byId[q.p] && !byId[q.p].zone) q = byId[q.p]; return q.id }, hsh = x => { let h = 0; for(const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h };
+  for(const r of R) r._a = r.zone ? geoDesc(r.id).reduce((x,id)=>x + (byId[id].a || 0), 0) : r.a;
+  for(const f of fc){ const rr = byId[f.properties.id]; f.properties.a = rr?._a ?? 0; f.properties.d = rr ? gdep(rr) : 0; f.properties.ci = hsh(rr ? topOf(rr) : String(f.properties.id)) % 7 }
+  fc.sort((a,b)=>b.properties.a - a.properties.a);
+  const land = topojson.feature(world, world.objects.countries);
+  const alpha = ALPHA = Object.fromEntries(Object.entries(NUM).map(([a,n])=>[n,a]));
+  for(const f of land.features){
+    const a2 = alpha[f.id]; if(!a2) continue;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let best = null; for(const p of polys){ const c = ringCentroid(p[0]); if(!best || c[2] > best[2]) best = c }
+    if(a2 === 'US') best = [-98.5, 39.5]; if(a2 === 'NO') best = [9, 61.5]; if(a2 === 'HR') best = [16.2, 45.6];
+    CL.push({ x: best[0], y: best[1], name: () => ctryName(a2) });
+  }
+  const p = PAL();
+  const tileBase = 'bm://{z}/{x}/{y}';
+  // NASA Blue Marble tiles ship packed one JSON per zoom (imagery/z0.json holds zooms 0-3); decoded on demand
+  const packs = {}, pack = z => packs[z] ??= fetch('imagery/z' + (z < 4 ? 0 : z) + '.json').then(r => { if(!r.ok) throw new Error('imagery ' + r.status); return r.json() });
+  if(!window._bm){ window._bm = 1; maplibregl.addProtocol('bm', async p => { const [z,x,y] = p.url.slice(5).split('/').map(Number); const b64 = (await pack(z))[z+'/'+x+'/'+y]; if(!b64) throw new Error('no tile'); const s = atob(b64), u = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return { data: u.buffer } }) }
+  let VW = { globe:true, sat:false, d3:false }; try{ Object.assign(VW, JSON.parse(localStorage.getItem('atlas-view2')||'{}')) }catch(e){}
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  const ONLINE = await Promise.race([fetch(ESRI.replace('{z}/{y}/{x}', '3/2/4'), { mode:'no-cors' }).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 4000))]);
+  const onSrc = ONLINE ? { hi:{ type:'raster', tiles:[ESRI], tileSize:256, minzoom:5, maxzoom:19, attribution:'Esri, Maxar, Earthstar Geographics' },
+    dem:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium', attribution:'Terrain: Mapzen, AWS Open Data' },
+    dem3:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium' } } : {};
+  const onLay = ONLINE ? [ { id:'hi', type:'raster', source:'hi', minzoom:5, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':200, 'raster-opacity':['interpolate',['linear'],['zoom'],5,0,6.5,1], 'raster-brightness-max':.92 } },
+    { id:'hs', type:'hillshade', source:'dem', minzoom:4, paint:{ 'hillshade-exaggeration':['interpolate',['linear'],['zoom'],4,.25,10,.45], 'hillshade-shadow-color':'#0b0b0d', 'hillshade-highlight-color':'#cfc6b8', 'hillshade-accent-color':'#3a3530' } } ] : [];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, intro = !S.sel && !calm;
+  map = new maplibregl.Map({ container:'map', center: intro ? [40,22] : [8,46], zoom: intro ? 1.5 : 3.4, minZoom:0.8, maxZoom: ONLINE ? 19 : 14, maxPitch:70, dragRotate:true, pitchWithRotate:true, touchPitch:true,
+    attributionControl:{ compact:true, customAttribution:'Imagery: NASA Blue Marble' + (ONLINE ? ', Esri World Imagery; terrain: Mapzen/AWS' : '') + ' · Candiago et al. 2022, UC Davis AVA, Natural Earth' },
+    style:{ version:8, projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, ...onSrc },
+      layers:[ { id:'bg', type:'background', paint:{ 'background-color':p.sea, 'background-opacity':.8 } },
+        { id:'land', type:'fill', source:'w', paint:{ 'fill-color': VW.sat ? p.land : landColor } },
+        ...[['sat','satW',0],['satE','satE',4],['satU','satU',4],['satD','satD',7]].map(([id,src,mz]) => ({ id, type:'raster', source:src, minzoom:mz, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':150, 'raster-saturation':-.12, 'raster-brightness-max':['interpolate',['linear'],['zoom'],3,.95,7,.8,10,.62] } })),
+        ...onLay,
+        { id:'coast', type:'line', source:'w', paint:{ 'line-color':p.coast, 'line-width':['interpolate',['linear'],['zoom'],2,.4,8,1] } },
+        { id:'rf', type:'fill', source:'reg', paint:{ 'fill-color':fillColor(p), 'fill-opacity':fillOp(), 'fill-opacity-transition':{ duration:400 } } },
+        { id:'rl', type:'line', source:'reg', paint:{ 'line-color':lineColor(p),
+          'line-opacity':lineOp(),
+          'line-width':lineW } },
+        { id:'chl', type:'line', source:'w', paint:{ 'line-color':'#ffffff', 'line-width':2.4, 'line-opacity':['case', st('hov'), .75, 0] } },
+        { id:'bhalo', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.halo, 'line-opacity':.7, 'line-blur':2, 'line-width':['interpolate',['linear'],['zoom'],2,4,8,9] } },
+        { id:'borders', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.border, 'line-opacity':.92, 'line-width':['interpolate',['linear'],['zoom'],2,.9,8,2.2] } } ] } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass:true, visualizePitch:true }), 'bottom-right');
+  const saveVW = () => { try{ localStorage.setItem('atlas-view2', JSON.stringify(VW)) }catch(e){} };
+  const vsw = document.createElement('div'); vsw.className = 'maplibregl-ctrl maplibregl-ctrl-group vsw'; vsw.setAttribute('role','group');
+  const drawVsw = () => { vsw.setAttribute('aria-label', t('vGroup'));
+    vsw.innerHTML = [[['globe',true,'vGlobe'],['globe',false,'vFlat']],[['sat',true,'vSat'],['sat',false,'vScheme']],[['d3',true,'v3d']]].map(g=>'<div class="seg">'+g.map(([k,v,l])=>'<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(VW[k]===v)+'">'+esc(t(l))+'</button>').join('')+'</div>').join('') };
+  drawVsw(); window.addEventListener('atlas-lang', drawVsw);
+  vsw.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const k = b.dataset.k; let v = b.dataset.v === 'true'; if(k === 'd3') v = !VW.d3; VW[k] = v; saveVW(); drawVsw();
+    if(k === 'globe') map.setProjection({ type: v ? 'globe' : 'mercator' });
+    if(k === 'sat'){ for(const id of ['sat','satE','satU','satD', ...(ONLINE ? ['hi'] : [])]) map.setLayoutProperty(id,'visibility', v ? 'visible' : 'none'); paintTheme() }
+    if(k === 'd3'){ if(ONLINE) map.setTerrain(v ? { source:'dem3', exaggeration:1.5 } : null); map.easeTo({ pitch: v ? 60 : 0, bearing: v ? map.getBearing() : 0, duration: 700 }) }
+    drawLabels() });
+  map.addControl({ onAdd: () => vsw, onRemove: () => vsw.remove() }, 'bottom-right');
+  map.on('load', () => { mapReady = true; computeFocus(); if(ONLINE && VW.d3) map.setTerrain({ source:'dem3', exaggeration:1.5 }); $('load').remove(); if(intro) map.flyTo({ center:[8,46], zoom:3.4, duration:3200, curve:1.5, essential:true }); paintTheme(); applyStates(); setSel(S.sel); drawLabels(); if(S.sel){ const b = byId[S.sel].bb; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5, duration: 0 }) } });
+  map.on('move', drawLabels);
+  const pick = (pt, near) => { const show2 = map.getZoom() >= zThr, vis = new Set(VIS), ok = r => r && (vis.has(r.id) || (show2 && VIS2.has(r.id))); let best = null;
+    const hit = q => { for(const f of map.queryRenderedFeatures(q, { layers:['rf'] })){ const r = byId[f.properties.id]; if(ok(r) && (!best || (r._a||0) < (best._a||0))) best = r } };
+    hit(pt); if(!best) hit([[pt.x-10, pt.y-10], [pt.x+10, pt.y+10]]);
+    if(!best && near){ let d0 = 60 * 60; for(const id of [...vis, ...(show2 ? VIS2 : [])]){ const r = byId[id]; if(!r?.ctr) continue; const p = map.project(r.ctr), d = (p.x-pt.x)**2 + (p.y-pt.y)**2; if(d < d0){ d0 = d; best = r } } }
+    return best };
+  const pickOld = pt => { let best = null; const show2 = map.getZoom() >= zThr, vis = new Set(VIS);
+    for(const f of map.queryRenderedFeatures(pt, { layers:['rf'] })){ const r = byId[f.properties.id]; if(!r || !(vis.has(r.id) || (show2 && VIS2.has(r.id)))) continue; if(!best || (r._a||0) < (best._a||0)) best = r } return best };
+  const pickCtry = pt => { const f = map.queryRenderedFeatures(pt, { layers:['land'] })[0]; return f && f.id != null ? ALPHA[String(f.id).padStart(3,'0')] || null : null };
+  let hovC = null;
+  const hovCtry = id => { if(id === hovC) return; if(hovC != null) map.setFeatureState({source:'w', id:hovC}, {hov:false}); hovC = id; if(id != null) map.setFeatureState({source:'w', id}, {hov:true}) };
+  map.on('mousemove', e => {
+    const r = pick(e.point), tip = $('tip'), c = r ? null : pickCtry(e.point), other = c && c !== curCtry() ? c : null;
+    if((r?.id || null) !== S.hov){ if(S.hov) map.setFeatureState({source:'reg', id:S.hov}, {hov:false}); S.hov = r?.id || null; if(S.hov) map.setFeatureState({source:'reg', id:S.hov}, {hov:true}) }
+    hovCtry(other && NUM[other] ? Number(NUM[other]) : null);
+    map.getCanvas().style.cursor = r || other ? 'pointer' : '';
+    const x = e.originalEvent.clientX, y = e.originalEvent.clientY;
+    if(r){ const { n } = counts(), k = subtreeCount(r.id, n), sub = kids[r.id]?.length || 0; tip.style.display = 'block';
+      tip.innerHTML = `${esc(locName(r))}<small>${esc(kindName(r))}${sub ? ' · ' + esc(t('subsN', { n: sub })) : ''}${k ? ', ' + k + ' ' + esc(t('bottles')) : ''}</small>` }
+    else if(other){ tip.style.display = 'block'; tip.innerHTML = `${esc(ctryName(other))}<small>${byCtry[other] ? fmt((byCtry[other] || []).length) + ' ' + esc(lang === 'uk' ? 'регіонів' : 'regions') : ''}</small>` }
+    else tip.style.display = 'none';
+    tip.style.left = Math.min(x + 14, innerWidth - 290) + 'px'; tip.style.top = (y + 16) + 'px';
+  });
+  map.on('mouseout', () => { $('tip').style.display = 'none'; hovCtry(null) });
+  $('labels').addEventListener('wheel', e => { if(e.target.closest('[data-id]')){ e.preventDefault(); map.getCanvas().dispatchEvent(new WheelEvent('wheel', e)) } }, { passive:false });
+  $('labels').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(id && byId[id]) select(id, true) });
+  map.on('click', e => {
+    const r = pick(e.point, true); if(r) return select(r.id, true);
+    const c = pickCtry(e.point); if(c && c !== curCtry()) return focusCountry(c);
+    const cur = byId[S.sel]; if(cur) return byId[cur.p] ? select(cur.p, true) : focusCountry(cur.c);
+  });
+  // zooming without clicking: the country in the middle of the screen takes focus, zooming out to the globe releases it
+  map.on('moveend', () => { if(progMove){ progMove = false; return } if(S.sel) return; const z = map.getZoom();
+    if(z >= 4.6){ const q = $('map').getBoundingClientRect(), lft = innerWidth > 860 && !sideOff ? 396 : 0, c = pickCtry({ x: (lft + q.width - (S.sel ? 424 : 0)) / 2, y: q.height / 2 }); if(c && c !== S.ctry && byCtry[c]){ S.ctry = c; zThr = z + 1.3; refocus() } }
+    else if(z < 3 && S.ctry){ S.ctry = null; zThr = 99; refocus() } });
+  new MutationObserver(paintTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+  initDb();
+}
+
+// ---------- keep state across reloads ----------
+function snap(){ self.claude?.hot?.snapshot?.(() => ({ view:S.view, sel:S.sel, ctry:S.ctry, soil:S.soil, form: F && $('ov').open ? (readForm(), Object.fromEntries(Object.entries(F).filter(([k]) => k[0] !== '_'))) : null })) }
+function start(d){
+  d = d || {};
+  const h = location.hash.slice(1); S.view = ['map','diary','study'].includes(h) ? h : (d.view || 'map');
+  S.sel = d.sel || null; S.ctry = d.ctry || null; S.soil = d.soil || null;
+  boot().then(() => { if(d.form) openForm(d.form) });
+}
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(['map','diary','study'].includes(h) && h !== S.view){ S.view = h; renderChrome(); renderSide() } });
+addEventListener('resize', drawLabels);
+const hot = self.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
