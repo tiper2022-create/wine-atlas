@@ -901,10 +901,10 @@ const REGC = ['#4fc1b0','#9bcc5e','#f2a65a','#e8789a','#a98ee6','#62a8e8','#e3c5
 const ciE = ['coalesce', ['feature-state','ci'], -1];
 const pastelS = ['case', ['<', ciE, 0], NEUT, ['match', ['%', ciE, 10], 0,REGC[0], 1,REGC[1], 2,REGC[2], 3,REGC[3], 4,REGC[4], 5,REGC[5], 6,REGC[6], 7,REGC[7], 8,REGC[8], REGC[9]]];
 const regCol = i => i < 0 ? NEUT : REGC[i % 10];
-const FC = c => ['case', has, .75, st('hl'), .5, st('sel'), .05, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .66, st('vis'), .42, st('vis2'), c ? .32 : 0, 0];
-const FD = ['case', has, .35, st('hl'), .3, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .2, ['any', st('vis'), st('vis2')], .07, 0];
-const fillOp = () => zThr < 11.5 ? ['step', ['zoom'], FC(false), zThr, FC(true), 11.5, FD] : ['step', ['zoom'], FC(false), 11.5, FD];
-const lineW = ['case', st('sel'), 1.8, st('hov'), 1.6, st('vis'), .9, .6];
+const FC = c => ['case', has, .75, st('hl'), .5, ['all', st('sel'), st('vis')], .45, st('sel'), .05, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .66, st('vis'), .42, st('vis2'), c ? .32 : 0, 0];
+const FD = ['case', has, .45, st('hl'), .35, ['all', st('sel'), st('vis')], .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .3, st('vis'), .18, st('vis2'), .13, 0];
+const fillOp = () => zThr < 12 ? ['step', ['zoom'], FC(false), zThr, FC(true), 12, FD] : ['step', ['zoom'], FC(false), 12, FD];
+const lineW = ['case', ['all', st('sel'), st('vis')], 2.8, st('sel'), 1.8, st('hov'), 1.6, st('vis'), .9, .6];
 function paintTheme(){ if(!mapReady) return; const p = PAL();
   map.setPaintProperty('bg','background-color',p.sea); map.setPaintProperty('borders','line-color',p.border); map.setPaintProperty('bhalo','line-color',p.halo); map.setPaintProperty('coast','line-color',p.coast);
   map.setPaintProperty('rf','fill-color',fillColor(p)); map.setPaintProperty('rl','line-color',lineColor(p)); map.setPaintProperty('rf','fill-opacity',fillOp()); map.setPaintProperty('rl','line-opacity',lineOp()); map.setPaintProperty('rl','line-width',lineW); map.setPaintProperty('land','fill-opacity', curCtry() ? ['case', st('foc'), 1, .55] : 1); map.setPaintProperty('land','fill-color', map.getLayoutProperty('sat','visibility') === 'none' ? landColor : p.land);
@@ -1032,7 +1032,7 @@ async function boot(){
         ...onLay,
         { id:'coast', type:'line', source:'w', paint:{ 'line-color':p.coast, 'line-width':['interpolate',['linear'],['zoom'],2,.4,8,1] } },
         { id:'rf', type:'fill', source:'reg', paint:{ 'fill-color':fillColor(p), 'fill-opacity':fillOp(), 'fill-opacity-transition':{ duration:400 } } },
-        { id:'rglow', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':'#ffffff', 'line-blur':5, 'line-width':7, 'line-opacity':['case', st('sel'), .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .22, 0] } },
+        { id:'rglow', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':'#ffffff', 'line-blur':5, 'line-width':7, 'line-opacity':['case', ['all', st('sel'), st('vis')], .5, st('sel'), .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .22, 0] } },
         { id:'rl', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':lineColor(p),
           'line-opacity':lineOp(),
           'line-width':lineW } },
