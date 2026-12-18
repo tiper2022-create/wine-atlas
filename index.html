@@ -320,6 +320,11 @@ details.sec,dl.kv,.prow,.prow:first-child,.soil,.soil:first-of-type,.bottle,.bot
 #labels .g{font:600 14px/1 var(--sans);color:#fff;letter-spacing:0;text-transform:none;opacity:1}
 #labels .g::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
 #labels .r{font:500 12px/1 var(--sans);color:#ece6db;opacity:1}
+#labels .gv{font:500 12px/1 var(--sans);color:#e6e0d4}#labels .gv::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+#labels .pr{font:italic 500 12.5px/1 var(--sans);color:#ffd9e4;transform:translate(9px,-50%)}
+#labels span[data-id].pr:hover{color:#fff}
+.legend.regs .key{display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap;font-size:13px;color:var(--ink);padding:0 10px}.legend.regs .key::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+a.prow{text-decoration:none;color:inherit;display:grid;gap:2px;align-items:start}a.prow>span:first-child{font-weight:500}a.prow .k2{font-size:13px}@media(hover:hover){a.prow:hover>span:first-child{color:var(--accent)}}
 .legend.regs{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;top:12px;bottom:auto;max-width:calc(100vw - 680px);border-radius:999px;padding:6px}
 body.has-insp .legend.regs{max-width:calc(100vw - 840px)}body.has-insp .tools{display:none}
 body.side-off .legend.regs{left:140px;max-width:calc(100vw - 420px)}body.side-off.has-insp .legend.regs{max-width:calc(100vw - 460px)}
@@ -405,7 +410,7 @@ const L = {
     srcNote:'Межі ЄС: Candiago et al. 2022, CC BY 4.0, за межами муніципалітетів, тож приблизні. США: UC Davis AVA Project.',
     aka:'Також', top:'Регіон верхнього рівня', pdo:'Захищене найменування (PDO)', zone:'Винна зона', subz:'Субрегіон, межі приблизні', zoneTag:'зона', ledeZ:'{kind}, {where}.', zoneN:'Найменувань усередині: {n}.', zoneSrc:'Межі зони й факти: Wine-Searcher.', cardSrc:'Факти: Wine-Searcher, текст власний.', genSrc:'Загальновідомі факти, не з Wine-Searcher; текст власний.', webSrc:'Факти звірені на кількох сайтах, текст власний. Джерела:', web1Src:'Факти з одного довідкового сайту (другий був недоступний), текст власний. Джерело:', ava:'Американська виноробна зона (AVA)',
     lede:'{kind}. {where}, {area} км².', inside:'Частина регіону {p}.', subsN:'Субрегіонів усередині: {n}.',
-    kRegion:'Регіон', kState:'Штат', kSub:'Субрегіон', kApp:'Апеласьйон', kAva:'AVA', capRegions:'Регіони', capStates:'Штати', capSubs:'Субрегіони', capApps:'Апеласьйони', capLoose:'Окремі апеласьйони',
+    kRegion:'Регіон', kState:'Штат', kSub:'Субрегіон', kApp:'Апеласьйон', kVil:'Село', capVils:'Села', kGC:'Гран крю', kPC:'Прем\'єр крю', ledeVil:'Село в субрегіоні {p}, {where}. Площа комуни {area} км².', prodHere:'Виробники в селі', crusSrc:'Статус крю: специфікація AOC «Champagne», затверджена 31.07.2025. Межі комуни: geo.api.gouv.fr. Виробників звірено на їхніх сайтах:', maison:'будинок', vigneron:'виноградар', legGC:'Гран крю', legPC:'Прем\'єр крю', legVil:'Інші села', crusLink:'специфікація', kAva:'AVA', capRegions:'Регіони', capStates:'Штати', capSubs:'Субрегіони', capApps:'Апеласьйони', capLoose:'Окремі апеласьйони',
     lvCountry:'Країна', lvRegion:'Регіон', lvSub:'Субрегіон', lvApp:'Апеласьйон', insideT:'Усередині', showMore:'Показати ще {n}', secAbout:'Про регіон', secSoil:'Ґрунти й клімат', secGrapes:'Сорти',
     ledeG:'{kind}: {where}. Усередині: {n}.', ledeSub:'{kind}, {where}. Усередині: {n}.', ledeApp:'{kind}, {where}, {area} км².', pathSep:' › ', vGlobe:'Глобус', vFlat:'Пласка', vSat:'Супутник', vScheme:'Акрил', v3d:'3D', vGroup:'Вигляд мапи',
     photo:'Фото пляшки', addPhoto:'Додати фото', changePhoto:'Замінити', removePhoto:'Прибрати', photoBusy:'Обробляю фото…', photoFail:'Не вдалося прочитати це фото. Спробуйте інше.', saving:'Зберігаю…', photoHint:'Зробіть знімок або оберіть із галереї. Фото стискається.'},
@@ -430,7 +435,7 @@ const L = {
     srcNote:'EU boundaries: Candiago et al. 2022, CC BY 4.0, drawn from municipality borders, so approximate. US: UC Davis AVA Project.',
     aka:'Also', top:'Top-level region', pdo:'Protected designation of origin (PDO)', zone:'Wine zone', subz:'Subregion, approximate outline', zoneTag:'zone', ledeZ:'{kind} in {where}.', zoneN:'{n} appellations inside.', zoneSrc:'Zone outline and facts: Wine-Searcher.', cardSrc:'Facts: Wine-Searcher, text our own.', genSrc:'General knowledge, not from Wine-Searcher; own text.', webSrc:'Facts cross-checked on several sites, own text. Sources:', web1Src:'Facts from one reference site (the second was unavailable), own text. Source:', ava:'American Viticultural Area (AVA)',
     lede:'{kind} in {where}, {area} km².', inside:'Part of {p}.', subsN:'{n} appellations inside.',
-    kRegion:'Region', kState:'State', kSub:'Sub-region', kApp:'Appellation', kAva:'AVA', capRegions:'Regions', capStates:'States', capSubs:'Sub-regions', capApps:'Appellations', capLoose:'Standalone appellations',
+    kRegion:'Region', kState:'State', kSub:'Sub-region', kApp:'Appellation', kVil:'Village', capVils:'Villages', kGC:'Grand cru', kPC:'Premier cru', ledeVil:'Village in the {p} sub-region, {where}. Commune area {area} km².', prodHere:'Producers in the village', crusSrc:'Cru status: AOC “Champagne” specification approved 31 July 2025. Commune outline: geo.api.gouv.fr. Producers checked on their own sites:', maison:'house', vigneron:'grower', legGC:'Grand cru', legPC:'Premier cru', legVil:'Other villages', crusLink:'specification', kAva:'AVA', capRegions:'Regions', capStates:'States', capSubs:'Sub-regions', capApps:'Appellations', capLoose:'Standalone appellations',
     lvCountry:'Country', lvRegion:'Region', lvSub:'Sub-region', lvApp:'Appellation', insideT:'Inside', showMore:'Show {n} more', secAbout:'About the region', secSoil:'Soils and climate', secGrapes:'Grapes',
     ledeG:'{kind}: {where}. Inside: {n}.', ledeSub:'{kind}, {where}. Inside: {n}.', ledeApp:'{kind}, {where}, {area} km².', pathSep:' › ', vGlobe:'Globe', vFlat:'Flat', vSat:'Satellite', vScheme:'Acrylic', v3d:'3D', vGroup:'Map view',
     photo:'Bottle photo', addPhoto:'Add photo', changePhoto:'Replace', removePhoto:'Remove', photoBusy:'Processing photo…', photoFail:'Could not read this photo. Try another.', saving:'Saving…', photoHint:'Take a shot or pick from the gallery. The photo is compressed.'}
@@ -524,7 +529,7 @@ function renderChrome(){
   document.documentElement.lang = lang;
   document.title = t('title');
   { const w = t('title').split(' '); $('ttl').innerHTML = esc(w[0]) + (w.length > 1 ? ' <b>' + esc(w.slice(1).join(' ')) + '</b>' : '') }
-  $('sub').textContent = t('sub', { n: fmt(R.filter(r=>!r.zone && !r.sub).length || 1453) });
+  $('sub').textContent = t('sub', { n: fmt(R.filter(r=>!r.zone && !r.sub && !r.vil).length || 1453) });
   $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search'));
   for(const b of $('nav').children){ b.textContent = t(b.dataset.v); b.setAttribute('aria-current', b.dataset.v === S.view) }
   for(const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === lang);
@@ -581,12 +586,13 @@ function renderSide(){
 }
 // kind of a node: region / state (a zone that groups appellations), sub-region, or appellation
 function kindOf(r){
+  if(r.vil) return 'vil';
   if(r.zone) return r.k || (byId[r.p] ? 'sub' : 'region');
   if(r.sub) return 'sub';
   if(!byId[r.p] && (kids[r.id]?.length)) return 'region';
   return 'app';
 }
-const kindName = r => { const k = kindOf(r); return t(k === 'region' ? 'kRegion' : k === 'state' ? 'kState' : k === 'sub' ? 'kSub' : (r.c === 'US' ? 'kAva' : 'kApp')) };
+const kindName = r => { const k = kindOf(r); if(k === 'vil') return t(r.cru === 'gc' ? 'kGC' : r.cru === 'pc' ? 'kPC' : 'kVil'); return t(k === 'region' ? 'kRegion' : k === 'state' ? 'kState' : k === 'sub' ? 'kSub' : (r.c === 'US' ? 'kAva' : 'kApp')) };
 const byName = (a,b) => locName(a).localeCompare(locName(b), lang);
 const isGroup = r => r.zone || r.sub || (!byId[r.p] && !!kids[r.id]?.length);
 const hitPath = r => { const q = pathOf(r).split(t('pathSep')); return q.length > 2 ? q[0] + t('pathSep') + q[q.length-1] : q.join(t('pathSep')) };
@@ -670,10 +676,10 @@ function sec(key, title, body, openDef){
 function insideHtml(ks){
   const { n } = counts(), cap = 8;
   const row = k => { const kk = kids[k.id]?.length || 0, m = subtreeCount(k.id, n);
-    return `<button type="button" class="prow" data-id="${esc(k.id)}"><span>${esc(locName(k))}${origName(k) ? ` <span class="mute">(${esc(origName(k))})</span>` : ''}</span>${m ? `<span class="mine num">${m}</span>` : ''}${kk ? `<span class="k2 num">${kk}</span>` : ''}</button>`; };
+    return `<button type="button" class="prow" data-id="${esc(k.id)}"><span>${k.vil && k.cru ? `<span class="ztag">${esc(t(k.cru === 'gc' ? 'kGC' : 'kPC'))}</span> ` : ''}${esc(locName(k))}${origName(k) ? ` <span class="mute">(${esc(origName(k))})</span>` : ''}</span>${m ? `<span class="mine num">${m}</span>` : ''}${kk ? `<span class="k2 num">${kk}</span>` : ''}</button>`; };
   const block = (title, arr) => !arr.length ? '' : `<section><h3 class="lbl">${esc(title)} <span class="num">${arr.length}</span></h3><div class="plist">${arr.slice(0, cap).map(row).join('')}</div>${arr.length > cap ? `<details class="more"><summary>${esc(t('showMore', { n: arr.length - cap }))}</summary><div class="plist">${arr.slice(cap).map(row).join('')}</div></details>` : ''}</section>`;
-  const regs = ks.filter(isGroup).sort(byName), apps = ks.filter(k=>!isGroup(k)).sort(byName);
-  return block(t('capSubs'), regs) + block(t('capApps'), apps);
+  const regs = ks.filter(isGroup).sort(byName), apps = ks.filter(k=>!isGroup(k) && !k.vil).sort(byName), cr = k => k.cru === 'gc' ? 0 : k.cru === 'pc' ? 1 : 2, vils = ks.filter(k=>k.vil).sort((a,b)=>cr(a)-cr(b) || byName(a,b));
+  return block(t('capSubs'), regs) + block(t('capVils'), vils) + block(t('capApps'), apps);
 }
 function renderInsp(){
   const box = $('insp'), id = S.sel, r = byId[id];
@@ -684,7 +690,7 @@ function renderInsp(){
   const mine = S.bottles.filter(b=>b.region===id);
   const st = STUDY[id], ks = (kids[id] || []).map(i=>byId[i]), kd = kindOf(r);
   const where = r.c === 'US' ? (r.st && !r.zone ? r.st + ', ' : '') + ctryName('US') : ctryName(r.c);
-  const lede = r.zone || r.sub
+  const lede = r.vil ? t('ledeVil', { p: locName(byId[r.p] || r), where: ctryName(r.c), area: fmt(Math.round(r.a)) }) : r.zone || r.sub
     ? t(kd === 'sub' ? 'ledeSub' : 'ledeG', { kind: kindName(r), where, n: r._n ?? ks.length })
     : t('ledeApp', { kind: kindName(r), where, area: fmt(Math.round(r.a)) }) + (chain.length ? ' ' + t('inside', { p: locName(chain[chain.length-1]) }) : '') + (ks.length ? ' ' + t('subsN', { n: ks.length }) : '');
   const facts = [[t('area'), r.a ? fmt(Math.round(r.a)) + ' ' + t('km2') : null], [t('reg'), r.reg ? r.reg.slice(0,4) : null],
@@ -701,6 +707,9 @@ function renderInsp(){
   <button type="button" class="btn pri" data-add="${esc(id)}">${esc(t('add'))}</button>
   ${r.f ? `<p class="note">${esc(r.f[lang] || r.f.en)}</p><p class="small mute src">${esc(t(r.f.s === 'web' ? 'webSrc' : r.f.s === 'web1' ? 'web1Src' : r.zone ? 'zoneSrc' : r.f.s === 'gen' ? 'genSrc' : 'cardSrc'))}${(r.f.src||[]).map(u=>{let d=u;try{d=new URL(u).hostname.replace(/^www\./,'')}catch(e){};return ' <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' ·')}</p>` : ''}
   ${st ? `<p class="note">${esc(tx(st.tx))}</p>` : ''}
+  ${r.vil && r.note ? `<p class="note">${esc(r.note[lang] || r.note.en)}</p>` : ''}
+  ${r._pr ? `<section><h3 class="lbl">${esc(t('prodHere'))}</h3><div class="plist">${r._pr.map(p=>`<a class="prow" href="${esc(p.src)}" target="_blank" rel="noopener"><span>${esc(p.n)}${p.t ? ` <span class="k2">${esc(t(p.t))}</span>` : ''}</span><span class="k2">${esc(p.addr || '')}</span></a>`).join('')}</div></section>` : ''}
+  ${r.vil ? `<p class="small mute src">${esc(t('crusSrc'))} ${(r._pr || []).map(p=>{let d=p.src;try{d=new URL(p.src).hostname.replace(/^www\./,'')}catch(e){};return '<a href="'+esc(p.src)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' · ')}${r._pr ? ' · ' : ''}<a href="https://info.agriculture.gouv.fr/boagri/document_administratif-677d59b2-d392-4220-9fa3-e65dbc723244/telechargement" target="_blank" rel="noopener">${esc(t('crusLink'))}</a></p>` : ''}
   ${ks.length ? insideHtml(ks) : ''}
   ${mine.length ? `<section><h3 class="lbl">${esc(t('myHere'))}</h3><div>${mine.map(b=>bottleRow(b,false)).join('')}</div></section>` : ''}
   ${secs ? `<div class="secs">${secs}</div>` : ''}
@@ -740,7 +749,7 @@ function fitIds(ids){
 }
 function fitCountry(c){ fitIds((byCtry[c] || []).map(r=>r.id)) }
 // drill-down: globe shows countries; a country shows its big regions; a region shows its sub-regions; zooming in reveals one level more
-let VCI = {}, VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
+let PRODS = [], VCI = {}, VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
 const groupsOf = list => { const g = list.filter(isGroup); return g.length >= 2 ? g : list };
 const levelKids = id => groupsOf((kids[id] || []).map(i=>byId[i]).filter(Boolean)).map(r=>r.id);
 const ctryTops = c => groupsOf(byCtry[c] || []).map(r=>r.id);
@@ -768,6 +777,7 @@ function drawLegend(){
   const el = $('legend'); if(!el) return;
   if(!VIS.length){ el.classList.remove('regs'); el.innerHTML = `<span><i></i>${esc(t('legTasted'))}</span><span><i class="sel"></i>${esc(t('legSel'))}</span>`; return }
   el.classList.add('regs');
+  if(byId[VIS[0]]?.vil){ const g = VIS.filter(id=>byId[id].cru === 'gc'); el.innerHTML = [['legGC',100],['legPC',101],['legVil',102]].map(([k,c])=>`<span class="key" style="--c:${CRUC[c]}">${esc(t(k))}</span>`).join('') + g.map(id=>`<button type="button" data-id="${esc(id)}" style="--c:${CRUC[100]}">${esc(locName(byId[id]))}</button>`).join(''); return }
   el.innerHTML = VIS.slice(0, 16).map((id, i) => `<button type="button" data-id="${esc(id)}" style="--c:${regCol(i)}">${esc(locName(byId[id]))}</button>`).join('') + (VIS.length > 16 ? `<span>+${VIS.length - 16}</span>` : '');
 }
 $('legend').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(id && byId[id]) select(id, true) });
@@ -899,8 +909,10 @@ const LC = c => ['case', st('sel'), .95, has, 1, st('hl'), 1, st('hov'), .95, st
 const lineOp = () => ['step', ['zoom'], LC(false), zThr, LC(true)];
 const REGC = ['#4fc1b0','#9bcc5e','#f2a65a','#e8789a','#a98ee6','#62a8e8','#e3c552','#ef8a6b','#7fd0e0','#d3a1dd'], NEUT = '#cfc8bb';
 const ciE = ['coalesce', ['feature-state','ci'], -1];
-const pastelS = ['case', ['<', ciE, 0], NEUT, ['match', ['%', ciE, 10], 0,REGC[0], 1,REGC[1], 2,REGC[2], 3,REGC[3], 4,REGC[4], 5,REGC[5], 6,REGC[6], 7,REGC[7], 8,REGC[8], REGC[9]]];
+const pastelS = ['case', ['==', ciE, 100], '#ecc95a', ['==', ciE, 101], '#e8956a', ['==', ciE, 102], '#8fa6bf', ['<', ciE, 0], NEUT, ['match', ['%', ciE, 10], 0,REGC[0], 1,REGC[1], 2,REGC[2], 3,REGC[3], 4,REGC[4], 5,REGC[5], 6,REGC[6], 7,REGC[7], 8,REGC[8], REGC[9]]];
 const regCol = i => i < 0 ? NEUT : REGC[i % 10];
+const cruCI = r => r.cru === 'gc' ? 100 : r.cru === 'pc' ? 101 : 102, CRUC = { 100:'#ecc95a', 101:'#e8956a', 102:'#8fa6bf' };
+const colOf = (id, i) => byId[id]?.vil ? CRUC[cruCI(byId[id])] : regCol(i);
 const FC = c => ['case', has, .75, st('hl'), .5, ['all', st('sel'), st('vis')], .45, st('sel'), .05, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .66, st('vis'), .42, st('vis2'), c ? .32 : 0, 0];
 const FD = ['case', has, .45, st('hl'), .35, ['all', st('sel'), st('vis')], .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .3, st('vis'), .18, st('vis2'), .13, 0];
 const fillOp = () => zThr < 12 ? ['step', ['zoom'], FC(false), zThr, FC(true), 12, FD] : ['step', ['zoom'], FC(false), 12, FD];
@@ -919,8 +931,8 @@ function applyStates(){
   const { n } = counts();
   for(const id in n) set(id, 'n', n[id]);
   if(S.soil) for(const id in STUDY) if(byId[id] && STUDY[id].so.includes(S.soil)) set(id, 'hl', true);
-  VIS.forEach((id, i) => { set(id, 'vis', true); set(id, 'ci', i) });
-  for(const id of VIS2){ set(id, 'vis2', true); set(id, 'ci', VCI[id] ?? -1) }
+  VIS.forEach((id, i) => { set(id, 'vis', true); set(id, 'ci', byId[id].vil ? cruCI(byId[id]) : i) });
+  for(const id of VIS2){ set(id, 'vis2', true); set(id, 'ci', byId[id].vil ? cruCI(byId[id]) : VCI[id] ?? -1) }
   const cc = curCtry(); if(cc && NUM[cc]) set(Number(NUM[cc]), 'foc', true, 'w');
 }
 let lastSel = null;
@@ -942,7 +954,8 @@ function paintLabels(){
   const put = (lng, lat, text, cls, cw, id, col) => { if(!front(lng, lat)) return false; const p = map.project([lng, lat]); const w = text.length * cw, h = cls==='s' ? 22 : 14; if(free(p.x, p.y, w, h)){ out.push(`<span class="${cls}"${id ? ` data-id="${esc(id)}"` : ''} style="${col ? '--c:' + col + ';' : ''}left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${esc(text)}</span>`); return true } return false };
   const sel = byId[S.sel], show2 = z >= zThr;
   if(sel && !VIS.includes(sel.id) && !kids[sel.id]?.length) put(sel.ctr[0], sel.ctr[1], locName(sel), 's', 9.5);
-  VIS.forEach((id, i) => { const r = byId[id], a = r?.lab || r?.ctr; if(a) put(a[0], a[1], locName(r), id === S.sel ? 's' : 'g', 8.4, id, regCol(i)) });
+  VIS.forEach((id, i) => { const r = byId[id], a = r?.lab || r?.ctr; if(a) put(a[0], a[1], locName(r), id === S.sel ? 's' : r.vil && !r.cru ? 'gv' : 'g', r.vil && !r.cru ? 7 : 8.4, id, colOf(id, i)) });
+  if(z >= 10.8 && PRODS.length){ const b = map.getBounds(); for(const p of PRODS){ if(b.contains(p.ll)) put(p.ll[0], p.ll[1], p.n, 'pr', 7.6, p.v) } }
   if(!byCtry[curCtry()] || z < 4.2) for(const c of CL) put(c.x, c.y, c.name(), 'c', 7.4);
   if(show2){ let cnt = 0; for(const id of [...VIS2].sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0))){ if(cnt > 40) break; const r = byId[id], a = r?.lab || r?.ctr; if(a && put(a[0], a[1], locName(r), 'r', 7, id)) cnt++ } }
   $('labels').innerHTML = out.join('');
@@ -972,13 +985,13 @@ function zoneGeo(r){
 
 async function boot(){
   renderChrome();
-  const total = 8.92e6; let got = 0;
+  const total = 9.29e6; let got = 0;
   const tick = n => { got += n; $('loadTxt').textContent = `${t('loading')}: ${(got/1e6).toFixed(1)} ${t('of')} ${(total/1e6).toFixed(1)} MB`; $('loadBar').style.transform = `scaleX(${Math.min(1, got/total)})` };
   tick(0);
-  let regs, eu, us, world, ZN, CD, EX, GP, ZG;
-  try{ [regs, eu, us, world, NM, ZN, CD, EX, GP, ZG] = await Promise.all(['data/regions.json','data/eu.topo.json','data/us.topo.json','data/countries.topo.json','data/names.json','data/zones.json','data/cards.json','data/extra.json','data/groups.json','data/zonegeo.json'].map(u=>fetchJson(u, tick))) }
+  let regs, eu, us, world, ZN, CD, EX, GP, ZG, CV;
+  try{ [regs, eu, us, world, NM, ZN, CD, EX, GP, ZG, CV, PRODS] = await Promise.all(['data/regions.json','data/eu.topo.json','data/us.topo.json','data/countries.topo.json','data/names.json','data/zones.json','data/cards.json','data/extra.json','data/groups.json','data/zonegeo.json','data/champ_villages.json','data/champ_producers.json'].map(u=>fetchJson(u, tick))) }
   catch(err){ $('loadTxt').textContent = String(err.message || err); return }
-  R = regs; for(const x of EX.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const r of R){ if(r.id in EX.reparent) r.p = EX.reparent[r.id] || null; r._k = norm(r.n + ' ' + (NM.uk[r.id]||'') + ' ' + (NM.lat[r.id]||'') + (r.c==='US' ? ' usa ' + (r.st||'') : '')); byId[r.id] = r }
+  R = regs; for(const x of EX.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const x of CV.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const r of R){ if(r.id in EX.reparent) r.p = EX.reparent[r.id] || null; r._k = norm(r.n + ' ' + (NM.uk[r.id]||'') + ' ' + (NM.lat[r.id]||'') + (r.c==='US' ? ' usa ' + (r.st||'') : '')); byId[r.id] = r }
   ZN = ZN.concat(GP); addZones(ZN); for(const id in CD) if(byId[id]) byId[id].f = CD[id];
   for(const r of R){ if(r.p && byId[r.p]) (kids[r.p] ??= []).push(r.id); else (byCtry[r.c] ??= []).push(r) }
   for(const z of ZN) zoneGeo(byId[z.id]);
@@ -987,7 +1000,8 @@ async function boot(){
   RS = R.filter(r=>!r.zone && kindOf(r) !== 'region' && !(byId[r.p] && Math.abs(byId[r.p].a - r.a) < 0.5)).sort((a,b)=>b.a-a.a);
   if(S.sel && !byId[S.sel]) S.sel = null;
   renderChrome(); renderSide(); renderInsp();
-  const fc = [eu, us].flatMap(tp => topojson.feature(tp, Object.values(tp.objects)[0]).features).concat(EX.features, ZG.features);
+  const fc = [eu, us].flatMap(tp => topojson.feature(tp, Object.values(tp.objects)[0]).features).concat(EX.features, ZG.features, CV.features);
+  for(const p of PRODS){ const v = byId[p.v]; if(v){ v._k += ' ' + norm(p.n); (v._pr ??= []).push(p) } }
   const gdep = r => { let d = 0, p = r.p; while(p && byId[p]){ if(!byId[p].zone) d++; p = byId[p].p } return d };
   const topOf = r => { let q = r; while(q.p && byId[q.p] && !byId[q.p].zone) q = byId[q.p]; return q.id }, hsh = x => { let h = 0; for(const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h };
   for(const r of R) r._a = r.zone ? geoDesc(r.id).reduce((x,id)=>x + (byId[id].a || 0), 0) : r.a;
@@ -1026,7 +1040,7 @@ async function boot(){
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, intro = !S.sel && !calm;
   map = new maplibregl.Map({ container:'map', center: intro ? [40,22] : [8,46], zoom: intro ? 1.5 : 3.4, minZoom:0.8, maxZoom: ONLINE ? 19 : 14, maxPitch:70, dragRotate:true, pitchWithRotate:true, touchPitch:true,
     attributionControl:{ compact:true, customAttribution:'Imagery: NASA Blue Marble' + (ONLINE ? ', Esri World Imagery; terrain: Mapzen/AWS' : '') + ' · Candiago et al. 2022, UC Davis AVA, Natural Earth' },
-    style:{ version:8, ...(ONLINE ? { glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}), projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, ...onSrc },
+    style:{ version:8, ...(ONLINE ? { glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}), projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, prod:{ type:'geojson', data:{ type:'FeatureCollection', features:PRODS.map(p=>({ type:'Feature', properties:{ v:p.v }, geometry:{ type:'Point', coordinates:p.ll } })) } }, ...onSrc },
       layers:[ { id:'bg', type:'background', paint:{ 'background-color':p.sea, 'background-opacity':.8 } },
         { id:'land', type:'fill', source:'w', paint:{ 'fill-color': VW.sat ? p.land : landColor } },
         ...[['sat','satW',0],['satE','satE',4],['satU','satU',4],['satD','satD',7]].map(([id,src,mz]) => ({ id, type:'raster', source:src, minzoom:mz, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':150, 'raster-saturation':-.12, 'raster-brightness-max':['interpolate',['linear'],['zoom'],3,.95,7,.8,10,.62] } })),
@@ -1039,6 +1053,7 @@ async function boot(){
           'line-opacity':lineOp(),
           'line-width':lineW } },
         ...ref,
+        { id:'prod', type:'circle', source:'prod', minzoom:9.5, paint:{ 'circle-radius':['interpolate',['linear'],['zoom'],9.5,3,13,6], 'circle-color':'#f3f1ec', 'circle-stroke-color':'#8a1f45', 'circle-stroke-width':2 } },
         { id:'chl', type:'line', source:'w', paint:{ 'line-color':'#ffffff', 'line-width':2.4, 'line-opacity':['case', st('hov'), .75, 0] } },
         { id:'bhalo', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.halo, 'line-opacity':.7, 'line-blur':2, 'line-width':['interpolate',['linear'],['zoom'],2,4,8,9] } },
         { id:'borders', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.border, 'line-opacity':.92, 'line-width':['interpolate',['linear'],['zoom'],2,.9,8,2.2] } } ] } });
