@@ -315,7 +315,18 @@ details.sec,dl.kv,.prow,.prow:first-child,.soil,.soil:first-of-type,.bottle,.bot
 #labels span{text-shadow:0 0 6px var(--halo),0 0 2px var(--halo);color:#d7d3cb}
 #labels .c{font:400 14px/1 var(--sans);letter-spacing:.01em;color:#f3f1ec;opacity:.7}
 #labels .g{font:500 13px/1 var(--sans);letter-spacing:0;text-transform:none;color:var(--accent)}
-#labels .s{font:500 18px var(--sans);color:#fff}
+#labels .s{font:600 19px var(--sans);color:#fff}
+#labels span{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.85),0 1px 2px #000}
+#labels .g{font:600 14px/1 var(--sans);color:#fff;letter-spacing:0;text-transform:none;opacity:1}
+#labels .g::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
+#labels .r{font:500 12px/1 var(--sans);color:#ece6db;opacity:1}
+.legend.regs{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;top:12px;bottom:auto;max-width:calc(100vw - 680px);border-radius:999px;padding:6px}
+body.has-insp .legend.regs{max-width:calc(100vw - 840px)}body.has-insp .tools{display:none}
+body.side-off .legend.regs{left:140px;max-width:calc(100vw - 420px)}body.side-off.has-insp .legend.regs{max-width:calc(100vw - 460px)}
+.legend.regs button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px 0 10px;border-radius:999px;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);transition:background-color .2s}
+.legend.regs button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+@media(hover:hover){.legend.regs button:hover{background:rgba(255,255,255,.16)}}
+.legend.regs span{font-size:13px;color:var(--muted);align-self:center;padding:0 6px}
 #labels .k{color:var(--accent)}
 #labels span{animation:lab .5s ease both}
 #labels span[data-id]{pointer-events:auto;cursor:pointer}
@@ -518,7 +529,7 @@ function renderChrome(){
   for(const b of $('nav').children){ b.textContent = t(b.dataset.v); b.setAttribute('aria-current', b.dataset.v === S.view) }
   for(const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.l === lang);
   $('jump').innerHTML = [['europe',[-10,35,30,58]],['usa',[-125,25,-67,49]],['world',[-150,-45,160,70]]].map(([k,b])=>`<button type="button" data-bb="${b}">${esc(t(k))}</button>`).join('');
-  $('legend').innerHTML = `<span><i></i>${esc(t('legTasted'))}</span><span><i class="anc"></i>${esc(t('legAnc'))}</span><span><i class="sel"></i>${esc(t('legSel'))}</span>`;
+  drawLegend();
   $('side').setAttribute('aria-label', t('title')); $('hideSide').setAttribute('aria-label', lang === 'uk' ? 'Сховати панель' : 'Hide panel'); $('showSide').setAttribute('aria-label', lang === 'uk' ? 'Показати панель' : 'Show panel'); $('showTxt').textContent = lang === 'uk' ? 'Атлас' : 'Atlas';
 }
 $('nav').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if(v){ S.view = v; if(v !== 'study') setSoil(null); location.hash = v; renderChrome(); renderSide(); snap() } });
@@ -729,7 +740,7 @@ function fitIds(ids){
 }
 function fitCountry(c){ fitIds((byCtry[c] || []).map(r=>r.id)) }
 // drill-down: globe shows countries; a country shows its big regions; a region shows its sub-regions; zooming in reveals one level more
-let VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
+let VCI = {}, VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
 const groupsOf = list => { const g = list.filter(isGroup); return g.length >= 2 ? g : list };
 const levelKids = id => groupsOf((kids[id] || []).map(i=>byId[i]).filter(Boolean)).map(r=>r.id);
 const ctryTops = c => groupsOf(byCtry[c] || []).map(r=>r.id);
@@ -742,6 +753,8 @@ function computeFocus(){
   else { base = []; all = [] }
   VIS = base.filter(id=>byId[id]?.bb).sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0)); const v = new Set(VIS);
   VIS2 = new Set([...all.filter(id=>!v.has(id)), ...VIS.flatMap(id=>kids[id] || [])].filter(id=>byId[id] && id !== S.sel));
+  VCI = {}; VIS.forEach((id, i) => { for(const k of kids[id] || []) VCI[k] = i; for(const k of byId[id]?.zone ? geoDesc(id) : []) VCI[k] ??= i });
+  drawLegend();
 }
 function targetZoom(b){ try{ return map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5 })?.zoom ?? map.getZoom() }catch(e){ return map.getZoom() } }
 function boundsOf(ids){ let b = [180,90,-180,-90]; for(const id of ids){ const x = byId[id]?.bb; if(x) b = [Math.min(b[0],x[0]),Math.min(b[1],x[1]),Math.max(b[2],x[2]),Math.max(b[3],x[3])] } return b }
@@ -751,6 +764,14 @@ function focusCountry(c){
   if(map && ids.length){ const b = boundsOf(ids); zThr = targetZoom(b) + 1.3; progMove = true; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 7, duration: 1600, curve: 1.4, essential: true }) }
   refocus(); snap();
 }
+function drawLegend(){
+  const el = $('legend'); if(!el) return;
+  if(!VIS.length){ el.classList.remove('regs'); el.innerHTML = `<span><i></i>${esc(t('legTasted'))}</span><span><i class="sel"></i>${esc(t('legSel'))}</span>`; return }
+  el.classList.add('regs');
+  el.innerHTML = VIS.slice(0, 16).map((id, i) => `<button type="button" data-id="${esc(id)}" style="--c:${regCol(i)}">${esc(locName(byId[id]))}</button>`).join('') + (VIS.length > 16 ? `<span>+${VIS.length - 16}</span>` : '');
+}
+$('legend').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(id && byId[id]) select(id, true) });
+$('legend').addEventListener('mouseover', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(!mapReady) return; if(S.hov && S.hov !== id) map.setFeatureState({source:'reg', id:S.hov}, {hov:false}); S.hov = id || null; if(id) map.setFeatureState({source:'reg', id}, {hov:true}) });
 function refocus(){ computeFocus(); applyStates(); paintTheme(); drawLabels() }
 function select(id, fly){
   S.sel = id || null; if(S.sel) S.ctry = byId[S.sel].c;
@@ -866,21 +887,24 @@ const PAL = () => { const cs = getComputedStyle(document.documentElement), m = i
   if(map && map.getLayer && map.getLayer('sat') && map.getLayoutProperty('sat','visibility') !== 'none'){ o.line = '#f3e7c9'; o.gold = '#ffd27a'; o.wine = '#ff5a76'; o.border = '#ffffff'; o.halo = '#05070a'; o.coast = '#ffffff' } return o };
 const st = k => ['boolean', ['feature-state', k], false];
 const has = ['>', ['coalesce', ['feature-state','n'], 0], 0];
-const fillColor = p => ['case', st('sel'), p.gold, has, p.wine, st('hl'), p.gold, pastelS];
-const lineColor = p => ['case', st('sel'), p.gold, has, p.wine, st('hl'), p.gold, st('hov'), '#ffffff', p.line];
+const fillColor = p => ['case', has, p.wine, st('hl'), p.gold, pastelS];
+const lineColor = p => ['case', has, p.wine, st('hl'), p.gold, '#ffffff'];
 const dp = ['coalesce', ['get','d'], 0];
 const dl = (a, b, c) => ['case', ['<=', dp, 0], a, ['==', dp, 1], b, c];  // outline strength by depth: top level, one in, deeper
 const lo = (a, b, c) => ['case', st('sel'), 1, st('kid'), .9, has, 1, st('hov'), .9, dl(a, b, c)];
 const PASTEL = ['#c9b3ab','#a9b8cc','#bcc596','#d8c9a8','#bfa9c6','#9fc7bd','#d6a9a3'], LANDC = ['#3a3331','#2f3743','#353a2b','#3c372e','#372f3d','#2c3936'];
 const pastel = ['match', ['%', ['coalesce', ['get','ci'], 0], 7], 0,PASTEL[0], 1,PASTEL[1], 2,PASTEL[2], 3,PASTEL[3], 4,PASTEL[4], 5,PASTEL[5], PASTEL[6]];
 const landColor = ['match', ['%', ['to-number', ['id'], 0], 6], 0,LANDC[0], 1,LANDC[1], 2,LANDC[2], 3,LANDC[3], 4,LANDC[4], LANDC[5]];
-const LC = c => ['case', st('sel'), 1, has, 1, st('hl'), 1, st('hov'), 1, st('vis'), .85, st('vis2'), c ? .45 : 0, 0];
+const LC = c => ['case', st('sel'), .95, has, 1, st('hl'), 1, st('hov'), .95, st('vis'), .6, st('vis2'), c ? .4 : 0, 0];
 const lineOp = () => ['step', ['zoom'], LC(false), zThr, LC(true)];
-const pastelS = ['match', ['%', ['coalesce', ['feature-state','ci'], 0], 7], 0,PASTEL[0], 1,PASTEL[1], 2,PASTEL[2], 3,PASTEL[3], 4,PASTEL[4], 5,PASTEL[5], PASTEL[6]];
-const FC = c => ['case', st('sel'), .08, has, .7, st('hl'), .45, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .42, st('vis'), .22, st('vis2'), c ? .1 : 0, 0];
-const FD = ['case', has, .35, st('hl'), .3, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .18, ['any', st('vis'), st('vis2')], .05, 0];
+const REGC = ['#4fc1b0','#9bcc5e','#f2a65a','#e8789a','#a98ee6','#62a8e8','#e3c552','#ef8a6b','#7fd0e0','#d3a1dd'], NEUT = '#cfc8bb';
+const ciE = ['coalesce', ['feature-state','ci'], -1];
+const pastelS = ['case', ['<', ciE, 0], NEUT, ['match', ['%', ciE, 10], 0,REGC[0], 1,REGC[1], 2,REGC[2], 3,REGC[3], 4,REGC[4], 5,REGC[5], 6,REGC[6], 7,REGC[7], 8,REGC[8], REGC[9]]];
+const regCol = i => i < 0 ? NEUT : REGC[i % 10];
+const FC = c => ['case', has, .75, st('hl'), .5, st('sel'), .05, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .66, st('vis'), .42, st('vis2'), c ? .32 : 0, 0];
+const FD = ['case', has, .35, st('hl'), .3, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .2, ['any', st('vis'), st('vis2')], .07, 0];
 const fillOp = () => zThr < 11.5 ? ['step', ['zoom'], FC(false), zThr, FC(true), 11.5, FD] : ['step', ['zoom'], FC(false), 11.5, FD];
-const lineW = ['case', st('sel'), 2.6, st('hov'), 2.2, st('vis'), 1.3, .8];
+const lineW = ['case', st('sel'), 1.8, st('hov'), 1.6, st('vis'), .9, .6];
 function paintTheme(){ if(!mapReady) return; const p = PAL();
   map.setPaintProperty('bg','background-color',p.sea); map.setPaintProperty('borders','line-color',p.border); map.setPaintProperty('bhalo','line-color',p.halo); map.setPaintProperty('coast','line-color',p.coast);
   map.setPaintProperty('rf','fill-color',fillColor(p)); map.setPaintProperty('rl','line-color',lineColor(p)); map.setPaintProperty('rf','fill-opacity',fillOp()); map.setPaintProperty('rl','line-opacity',lineOp()); map.setPaintProperty('rl','line-width',lineW); map.setPaintProperty('land','fill-opacity', curCtry() ? ['case', st('foc'), 1, .55] : 1); map.setPaintProperty('land','fill-color', map.getLayoutProperty('sat','visibility') === 'none' ? landColor : p.land);
@@ -896,7 +920,7 @@ function applyStates(){
   for(const id in n) set(id, 'n', n[id]);
   if(S.soil) for(const id in STUDY) if(byId[id] && STUDY[id].so.includes(S.soil)) set(id, 'hl', true);
   VIS.forEach((id, i) => { set(id, 'vis', true); set(id, 'ci', i) });
-  for(const id of VIS2) set(id, 'vis2', true);
+  for(const id of VIS2){ set(id, 'vis2', true); set(id, 'ci', VCI[id] ?? -1) }
   const cc = curCtry(); if(cc && NUM[cc]) set(Number(NUM[cc]), 'foc', true, 'w');
 }
 let lastSel = null;
@@ -915,12 +939,12 @@ function paintLabels(){
     boxes.push([x,y,w,h]); return true };
   const ctr = map.getCenter(), rad = Math.PI/180, globe = map.getProjection?.()?.type === 'globe';
   const front = (lng, lat) => !globe || z > 5 || (Math.sin(lat*rad)*Math.sin(ctr.lat*rad) + Math.cos(lat*rad)*Math.cos(ctr.lat*rad)*Math.cos((lng-ctr.lng)*rad)) > .2;
-  const put = (lng, lat, text, cls, cw, id) => { if(!front(lng, lat)) return false; const p = map.project([lng, lat]); const w = text.length * cw, h = cls==='s' ? 22 : 14; if(free(p.x, p.y, w, h)){ out.push(`<span class="${cls}"${id ? ` data-id="${esc(id)}"` : ''} style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${esc(text)}</span>`); return true } return false };
+  const put = (lng, lat, text, cls, cw, id, col) => { if(!front(lng, lat)) return false; const p = map.project([lng, lat]); const w = text.length * cw, h = cls==='s' ? 22 : 14; if(free(p.x, p.y, w, h)){ out.push(`<span class="${cls}"${id ? ` data-id="${esc(id)}"` : ''} style="${col ? '--c:' + col + ';' : ''}left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${esc(text)}</span>`); return true } return false };
   const sel = byId[S.sel], show2 = z >= zThr;
-  if(sel && !VIS.includes(sel.id)) put(sel.ctr[0], sel.ctr[1], locName(sel), 's', 9.5);
-  for(const id of VIS){ const r = byId[id]; if(r?.ctr) put(r.ctr[0], r.ctr[1], locName(r), id === S.sel ? 's' : 'g', 7.4, id) }
+  if(sel && !VIS.includes(sel.id) && !kids[sel.id]?.length) put(sel.ctr[0], sel.ctr[1], locName(sel), 's', 9.5);
+  VIS.forEach((id, i) => { const r = byId[id], a = r?.lab || r?.ctr; if(a) put(a[0], a[1], locName(r), id === S.sel ? 's' : 'g', 8.4, id, regCol(i)) });
   if(!byCtry[curCtry()] || z < 4.2) for(const c of CL) put(c.x, c.y, c.name(), 'c', 7.4);
-  if(show2){ let cnt = 0; for(const id of [...VIS2].sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0))){ if(cnt > 40) break; const r = byId[id]; if(r?.ctr && put(r.ctr[0], r.ctr[1], locName(r), 'r', 6.6, id)) cnt++ } }
+  if(show2){ let cnt = 0; for(const id of [...VIS2].sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0))){ if(cnt > 40) break; const r = byId[id], a = r?.lab || r?.ctr; if(a && put(a[0], a[1], locName(r), 'r', 7, id)) cnt++ } }
   $('labels').innerHTML = out.join('');
 }
 
@@ -967,7 +991,8 @@ async function boot(){
   const gdep = r => { let d = 0, p = r.p; while(p && byId[p]){ if(!byId[p].zone) d++; p = byId[p].p } return d };
   const topOf = r => { let q = r; while(q.p && byId[q.p] && !byId[q.p].zone) q = byId[q.p]; return q.id }, hsh = x => { let h = 0; for(const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h };
   for(const r of R) r._a = r.zone ? geoDesc(r.id).reduce((x,id)=>x + (byId[id].a || 0), 0) : r.a;
-  for(const f of fc){ const rr = byId[f.properties.id]; f.properties.a = rr?._a ?? 0; f.properties.d = rr ? gdep(rr) : 0; f.properties.ci = hsh(rr ? topOf(rr) : String(f.properties.id)) % 7 }
+  for(const f of fc){ const rr = byId[f.properties.id]; if(rr && f.geometry){ let best = null; for(const p of (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates)){ const c = ringCentroid(p[0]); if(isFinite(c[0]) && (!best || c[2] > best[2])) best = c } if(best) rr.lab = [best[0], best[1]] }
+   f.properties.a = rr?._a ?? 0; f.properties.d = rr ? gdep(rr) : 0; f.properties.ci = hsh(rr ? topOf(rr) : String(f.properties.id)) % 7 }
   fc.sort((a,b)=>b.properties.a - a.properties.a);
   const land = topojson.feature(world, world.objects.countries);
   const alpha = ALPHA = Object.fromEntries(Object.entries(NUM).map(([a,n])=>[n,a]));
@@ -988,22 +1013,30 @@ async function boot(){
   const ONLINE = await Promise.race([fetch(ESRI.replace('{z}/{y}/{x}', '3/2/4'), { mode:'no-cors' }).then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 4000))]);
   const onSrc = ONLINE ? { hi:{ type:'raster', tiles:[ESRI], tileSize:256, minzoom:5, maxzoom:19, attribution:'Esri, Maxar, Earthstar Geographics' },
     dem:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium', attribution:'Terrain: Mapzen, AWS Open Data' },
-    dem3:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium' } } : {};
+    dem3:{ type:'raster-dem', tiles:[DEM], tileSize:256, maxzoom:15, encoding:'terrarium' }, omt:{ type:'vector', url:'https://tiles.openfreemap.org/planet', attribution:'OpenFreeMap, OpenStreetMap' } } : {};
+  const nameE = () => lang === 'uk' ? ['coalesce', ['get','name:uk'], ['get','name:latin'], ['get','name']] : ['coalesce', ['get','name:en'], ['get','name:latin'], ['get','name']];
+  const ref = ONLINE ? [
+    { id:'riv', type:'line', source:'omt', 'source-layer':'waterway', minzoom:5, filter:['==', ['get','class'], 'river'], layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#8cc6ea', 'line-opacity':.9, 'line-width':['interpolate',['linear'],['zoom'],5,1,9,1.9,14,3.4] } },
+    { id:'rivn', type:'symbol', source:'omt', 'source-layer':'waterway', minzoom:8, filter:['==', ['get','class'], 'river'], layout:{ 'symbol-placement':'line', 'text-field':nameE(), 'text-font':['Noto Sans Italic'], 'text-size':12, 'text-letter-spacing':.05 }, paint:{ 'text-color':'#9fd0ee', 'text-halo-color':'#0b0b0d', 'text-halo-width':1.4 } },
+    { id:'town', type:'symbol', source:'omt', 'source-layer':'place', minzoom:5, filter:['any', ['==', ['get','class'], 'city'], ['all', ['==', ['get','class'], 'town'], ['>=', ['zoom'], 8]], ['all', ['==', ['get','class'], 'village'], ['>=', ['zoom'], 11]]], layout:{ 'text-field':nameE(), 'text-font':['Noto Sans Regular'], 'text-size':['interpolate',['linear'],['zoom'],5,11,10,13], 'text-anchor':'left', 'text-offset':[.55,0], 'text-optional':false, 'icon-allow-overlap':false }, paint:{ 'text-color':'#cfc8bb', 'text-halo-color':'#0b0b0d', 'text-halo-width':1.4 } },
+    { id:'townd', type:'circle', source:'omt', 'source-layer':'place', minzoom:5, filter:['any', ['==', ['get','class'], 'city'], ['all', ['==', ['get','class'], 'town'], ['>=', ['zoom'], 8]]], paint:{ 'circle-radius':['interpolate',['linear'],['zoom'],5,2,10,3.2], 'circle-color':'#f3f1ec', 'circle-stroke-color':'#0b0b0d', 'circle-stroke-width':1 } } ] : [];
   const onLay = ONLINE ? [ { id:'hi', type:'raster', source:'hi', minzoom:5, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':200, 'raster-opacity':['interpolate',['linear'],['zoom'],5,0,6.5,1], 'raster-brightness-max':.92 } },
     { id:'hs', type:'hillshade', source:'dem', minzoom:4, paint:{ 'hillshade-exaggeration':['interpolate',['linear'],['zoom'],4,.25,10,.45], 'hillshade-shadow-color':'#0b0b0d', 'hillshade-highlight-color':'#cfc6b8', 'hillshade-accent-color':'#3a3530' } } ] : [];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, intro = !S.sel && !calm;
   map = new maplibregl.Map({ container:'map', center: intro ? [40,22] : [8,46], zoom: intro ? 1.5 : 3.4, minZoom:0.8, maxZoom: ONLINE ? 19 : 14, maxPitch:70, dragRotate:true, pitchWithRotate:true, touchPitch:true,
     attributionControl:{ compact:true, customAttribution:'Imagery: NASA Blue Marble' + (ONLINE ? ', Esri World Imagery; terrain: Mapzen/AWS' : '') + ' · Candiago et al. 2022, UC Davis AVA, Natural Earth' },
-    style:{ version:8, projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, ...onSrc },
+    style:{ version:8, ...(ONLINE ? { glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}), projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, ...onSrc },
       layers:[ { id:'bg', type:'background', paint:{ 'background-color':p.sea, 'background-opacity':.8 } },
         { id:'land', type:'fill', source:'w', paint:{ 'fill-color': VW.sat ? p.land : landColor } },
         ...[['sat','satW',0],['satE','satE',4],['satU','satU',4],['satD','satD',7]].map(([id,src,mz]) => ({ id, type:'raster', source:src, minzoom:mz, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':150, 'raster-saturation':-.12, 'raster-brightness-max':['interpolate',['linear'],['zoom'],3,.95,7,.8,10,.62] } })),
         ...onLay,
         { id:'coast', type:'line', source:'w', paint:{ 'line-color':p.coast, 'line-width':['interpolate',['linear'],['zoom'],2,.4,8,1] } },
         { id:'rf', type:'fill', source:'reg', paint:{ 'fill-color':fillColor(p), 'fill-opacity':fillOp(), 'fill-opacity-transition':{ duration:400 } } },
-        { id:'rl', type:'line', source:'reg', paint:{ 'line-color':lineColor(p),
+        { id:'rglow', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':'#ffffff', 'line-blur':5, 'line-width':7, 'line-opacity':['case', st('sel'), .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .22, 0] } },
+        { id:'rl', type:'line', source:'reg', layout:{ 'line-join':'round' }, paint:{ 'line-color':lineColor(p),
           'line-opacity':lineOp(),
           'line-width':lineW } },
+        ...ref,
         { id:'chl', type:'line', source:'w', paint:{ 'line-color':'#ffffff', 'line-width':2.4, 'line-opacity':['case', st('hov'), .75, 0] } },
         { id:'bhalo', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.halo, 'line-opacity':.7, 'line-blur':2, 'line-width':['interpolate',['linear'],['zoom'],2,4,8,9] } },
         { id:'borders', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.border, 'line-opacity':.92, 'line-width':['interpolate',['linear'],['zoom'],2,.9,8,2.2] } } ] } });
@@ -1012,7 +1045,7 @@ async function boot(){
   const vsw = document.createElement('div'); vsw.className = 'maplibregl-ctrl maplibregl-ctrl-group vsw'; vsw.setAttribute('role','group');
   const drawVsw = () => { vsw.setAttribute('aria-label', t('vGroup'));
     vsw.innerHTML = [[['globe',true,'vGlobe'],['globe',false,'vFlat']],[['sat',true,'vSat'],['sat',false,'vScheme']],[['d3',true,'v3d']]].map(g=>'<div class="seg">'+g.map(([k,v,l])=>'<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(VW[k]===v)+'">'+esc(t(l))+'</button>').join('')+'</div>').join('') };
-  drawVsw(); window.addEventListener('atlas-lang', drawVsw);
+  drawVsw(); window.addEventListener('atlas-lang', () => { drawVsw(); drawLegend(); if(ONLINE && mapReady) for(const id of ['rivn','town']) map.setLayoutProperty(id, 'text-field', nameE()) });
   vsw.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const k = b.dataset.k; let v = b.dataset.v === 'true'; if(k === 'd3') v = !VW.d3; VW[k] = v; saveVW(); drawVsw();
     if(k === 'globe') map.setProjection({ type: v ? 'globe' : 'mercator' });
     if(k === 'sat'){ for(const id of ['sat','satE','satU','satD', ...(ONLINE ? ['hi'] : [])]) map.setLayoutProperty(id,'visibility', v ? 'visible' : 'none'); paintTheme() }
