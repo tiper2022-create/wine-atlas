@@ -347,7 +347,20 @@ body.side-off #side{transform:translateX(calc(-100% - 24px));opacity:0;pointer-e
 .fab{position:fixed;z-index:3;left:12px;top:12px;display:flex;gap:8px;align-items:center;min-height:44px;padding:0 18px 0 14px;border-radius:999px;font-size:15px;color:var(--ink);background:var(--glass),var(--panel);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rule);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 40px -20px rgba(0,0,0,.6);animation:rise .45s var(--ease) both}
 .fab[hidden]{display:none}
 body.side-off .legend{left:12px}
-@media(max-width:860px){#hideSide,.fab{display:none!important}body.side-off #side{transform:none;opacity:1;pointer-events:auto}}
+@media(max-width:860px){#hideSide,.fab:not(.addp){display:none!important}.cbar{left:8px;top:8px;max-width:calc(100vw - 16px)}.addp{left:auto;right:12px;bottom:12px;position:fixed}body.side-off #side{transform:none;opacity:1;pointer-events:auto}}
+.cbar{position:fixed;z-index:2;top:12px;left:396px;display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:calc(100vw - 680px);padding:4px;border-radius:999px;background:var(--glass),var(--panel);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--rule);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+.cbar:empty{display:none}
+.cbar button{flex:none;white-space:nowrap;min-height:34px;padding:0 12px;border-radius:999px;font-size:13.5px;color:var(--muted);transition:background-color .2s,color .2s}
+.cbar button[aria-current=true]{color:var(--ink);font-weight:500;background:rgba(255,255,255,.1)}
+.cbar .up{width:34px;padding:0;display:grid;place-items:center;color:var(--ink)}
+.cbar i{font-style:normal;color:var(--muted);opacity:.6;font-size:12px}
+@media(hover:hover){.cbar button:hover{color:var(--ink);background:rgba(255,255,255,.08)}}
+body.side-off .cbar{left:140px;max-width:calc(100vw - 420px)}body.has-insp .cbar{max-width:calc(100vw - 840px)}
+.legend.regs{top:62px}
+.addp{top:auto;bottom:16px;left:396px}body.side-off .addp{left:12px}
+.pickbar{position:fixed;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:14px;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
+.pickbar[hidden]{display:none}body.picking #map canvas{cursor:crosshair!important}
+.mp{flex-direction:column;align-items:flex-start;gap:2px}
 #load{border-radius:24px;padding:22px;color:var(--ink)}
 #load .track{height:3px;background:rgba(255,255,255,.1)}
 #load .track i{background:linear-gradient(90deg,#c9b3ab,#a9b8cc,#e6ee9e)}
@@ -380,6 +393,10 @@ body.side-off .legend{left:12px}
 <div class="tools"><div class="seg" id="jump"></div></div>
 <div class="legend" id="legend"></div>
 <div class="tip" id="tip"></div>
+<nav class="cbar" id="cbar" aria-label="Рівні"></nav>
+<button type="button" class="fab addp" id="addProd"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span id="addProdTxt">Винороб</span></button>
+<div class="pickbar" id="pickbar" hidden role="status"></div>
+<dialog class="dlg" id="pdlg"><form class="modal" id="pform" autocomplete="off"></form></dialog>
 <dialog class="dlg" id="ov"><form class="modal" id="form" autocomplete="off"></form></dialog>
 
 <script src="study.js"></script>
@@ -410,7 +427,7 @@ const L = {
     srcNote:'Межі ЄС: Candiago et al. 2022, CC BY 4.0, за межами муніципалітетів, тож приблизні. США: UC Davis AVA Project.',
     aka:'Також', top:'Регіон верхнього рівня', pdo:'Захищене найменування (PDO)', zone:'Винна зона', subz:'Субрегіон, межі приблизні', zoneTag:'зона', ledeZ:'{kind}, {where}.', zoneN:'Найменувань усередині: {n}.', zoneSrc:'Межі зони й факти: Wine-Searcher.', cardSrc:'Факти: Wine-Searcher, текст власний.', genSrc:'Загальновідомі факти, не з Wine-Searcher; текст власний.', webSrc:'Факти звірені на кількох сайтах, текст власний. Джерела:', web1Src:'Факти з одного довідкового сайту (другий був недоступний), текст власний. Джерело:', ava:'Американська виноробна зона (AVA)',
     lede:'{kind}. {where}, {area} км².', inside:'Частина регіону {p}.', subsN:'Субрегіонів усередині: {n}.',
-    kRegion:'Регіон', kState:'Штат', kSub:'Субрегіон', kApp:'Апеласьйон', kVil:'Село', capVils:'Села', kGC:'Гран крю', kPC:'Прем\'єр крю', ledeVil:'Село в субрегіоні {p}, {where}. Площа комуни {area} км².', prodHere:'Виробники в селі', crusSrc:'Статус крю: специфікація AOC «Champagne», затверджена 31.07.2025. Межі комуни: geo.api.gouv.fr.', prodSrc:'Виробників звірено на їхніх сайтах:', maison:'будинок', vigneron:'виноградар', legGC:'Гран крю', legPC:'Прем\'єр крю', legVil:'Інші села', crusLink:'специфікація', kAva:'AVA', capRegions:'Регіони', capStates:'Штати', capSubs:'Субрегіони', capApps:'Апеласьйони', capLoose:'Окремі апеласьйони',
+    kRegion:'Регіон', kState:'Штат', kSub:'Субрегіон', kApp:'Апеласьйон', kVil:'Село', capVils:'Села', pNew:'Новий винороб', pEdit:'Винороб', pName:'Назва', pLoc:'Де він: посилання з Google Maps або координати', pLocHint:'У Google Maps відкрийте виноробню і скопіюйте посилання з адресного рядка, або натисніть правою кнопкою на точці й скопіюйте координати. Можна просто вказати на карті.', pPick:'Вказати на карті', pNoPlace:'Точка поза відомими регіонами', pUrl:'Сайт (необов\'язково)', pNote:'Нотатка', pNeedName:'Вкажіть назву.', pNeedLoc:'Вкажіть точку: посилання, координати або на карті.', pAddHere:'Додати винороба', pPickNow:'Клацніть на карті там, де виноробня. Esc — скасувати.', addProd:'Винороб', up:'Рівнем вище', world:'Світ', kGC:'Гран крю', kPC:'Прем\'єр крю', ledeVil:'Село в субрегіоні {p}, {where}. Площа комуни {area} км².', prodHere:'Мої виноробні тут', crusSrc:'Статус крю: специфікація AOC «Champagne», затверджена 31.07.2025. Межі комуни: geo.api.gouv.fr.', prodSrc:'Виробників звірено на їхніх сайтах:', maison:'будинок', vigneron:'виноградар', legGC:'Гран крю', legPC:'Прем\'єр крю', legVil:'Інші села', crusLink:'специфікація', kAva:'AVA', capRegions:'Регіони', capStates:'Штати', capSubs:'Субрегіони', capApps:'Апеласьйони', capLoose:'Окремі апеласьйони',
     lvCountry:'Країна', lvRegion:'Регіон', lvSub:'Субрегіон', lvApp:'Апеласьйон', insideT:'Усередині', showMore:'Показати ще {n}', secAbout:'Про регіон', secSoil:'Ґрунти й клімат', secGrapes:'Сорти',
     ledeG:'{kind}: {where}. Усередині: {n}.', ledeSub:'{kind}, {where}. Усередині: {n}.', ledeApp:'{kind}, {where}, {area} км².', pathSep:' › ', vGlobe:'Глобус', vFlat:'Пласка', vSat:'Супутник', vScheme:'Акрил', v3d:'3D', vGroup:'Вигляд мапи',
     photo:'Фото пляшки', addPhoto:'Додати фото', changePhoto:'Замінити', removePhoto:'Прибрати', photoBusy:'Обробляю фото…', photoFail:'Не вдалося прочитати це фото. Спробуйте інше.', saving:'Зберігаю…', photoHint:'Зробіть знімок або оберіть із галереї. Фото стискається.'},
@@ -435,7 +452,7 @@ const L = {
     srcNote:'EU boundaries: Candiago et al. 2022, CC BY 4.0, drawn from municipality borders, so approximate. US: UC Davis AVA Project.',
     aka:'Also', top:'Top-level region', pdo:'Protected designation of origin (PDO)', zone:'Wine zone', subz:'Subregion, approximate outline', zoneTag:'zone', ledeZ:'{kind} in {where}.', zoneN:'{n} appellations inside.', zoneSrc:'Zone outline and facts: Wine-Searcher.', cardSrc:'Facts: Wine-Searcher, text our own.', genSrc:'General knowledge, not from Wine-Searcher; own text.', webSrc:'Facts cross-checked on several sites, own text. Sources:', web1Src:'Facts from one reference site (the second was unavailable), own text. Source:', ava:'American Viticultural Area (AVA)',
     lede:'{kind} in {where}, {area} km².', inside:'Part of {p}.', subsN:'{n} appellations inside.',
-    kRegion:'Region', kState:'State', kSub:'Sub-region', kApp:'Appellation', kVil:'Village', capVils:'Villages', kGC:'Grand cru', kPC:'Premier cru', ledeVil:'Village in the {p} sub-region, {where}. Commune area {area} km².', prodHere:'Producers in the village', crusSrc:'Cru status: AOC “Champagne” specification approved 31 July 2025. Commune outline: geo.api.gouv.fr.', prodSrc:'Producers checked on their own sites:', maison:'house', vigneron:'grower', legGC:'Grand cru', legPC:'Premier cru', legVil:'Other villages', crusLink:'specification', kAva:'AVA', capRegions:'Regions', capStates:'States', capSubs:'Sub-regions', capApps:'Appellations', capLoose:'Standalone appellations',
+    kRegion:'Region', kState:'State', kSub:'Sub-region', kApp:'Appellation', kVil:'Village', capVils:'Villages', pNew:'New producer', pEdit:'Producer', pName:'Name', pLoc:'Where: a Google Maps link or coordinates', pLocHint:'In Google Maps open the winery and copy the link from the address bar, or right-click the spot and copy its coordinates. Or just point to it on the map.', pPick:'Point on the map', pNoPlace:'Outside the known regions', pUrl:'Website (optional)', pNote:'Note', pNeedName:'Enter a name.', pNeedLoc:'Give a spot: a link, coordinates or a point on the map.', pAddHere:'Add a producer', pPickNow:'Click the map where the winery is. Esc cancels.', addProd:'Producer', up:'Up one level', world:'World', kGC:'Grand cru', kPC:'Premier cru', ledeVil:'Village in the {p} sub-region, {where}. Commune area {area} km².', prodHere:'My producers here', crusSrc:'Cru status: AOC “Champagne” specification approved 31 July 2025. Commune outline: geo.api.gouv.fr.', prodSrc:'Producers checked on their own sites:', maison:'house', vigneron:'grower', legGC:'Grand cru', legPC:'Premier cru', legVil:'Other villages', crusLink:'specification', kAva:'AVA', capRegions:'Regions', capStates:'States', capSubs:'Sub-regions', capApps:'Appellations', capLoose:'Standalone appellations',
     lvCountry:'Country', lvRegion:'Region', lvSub:'Sub-region', lvApp:'Appellation', insideT:'Inside', showMore:'Show {n} more', secAbout:'About the region', secSoil:'Soils and climate', secGrapes:'Grapes',
     ledeG:'{kind}: {where}. Inside: {n}.', ledeSub:'{kind}, {where}. Inside: {n}.', ledeApp:'{kind}, {where}, {area} km².', pathSep:' › ', vGlobe:'Globe', vFlat:'Flat', vSat:'Satellite', vScheme:'Acrylic', v3d:'3D', vGroup:'Map view',
     photo:'Bottle photo', addPhoto:'Add photo', changePhoto:'Replace', removePhoto:'Remove', photoBusy:'Processing photo…', photoFail:'Could not read this photo. Try another.', saving:'Saving…', photoHint:'Take a shot or pick from the gallery. The photo is compressed.'}
@@ -529,6 +546,7 @@ function renderChrome(){
   document.documentElement.lang = lang;
   document.title = t('title');
   { const w = t('title').split(' '); $('ttl').innerHTML = esc(w[0]) + (w.length > 1 ? ' <b>' + esc(w.slice(1).join(' ')) + '</b>' : '') }
+  $('addProdTxt').textContent = t('addProd'); $('addProd').setAttribute('aria-label', t('pAddHere')); drawCbar();
   $('sub').textContent = t('sub', { n: fmt(R.filter(r=>!r.zone && !r.sub && !r.vil).length || 1453) });
   $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search'));
   for(const b of $('nav').children){ b.textContent = t(b.dataset.v); b.setAttribute('aria-current', b.dataset.v === S.view) }
@@ -708,8 +726,9 @@ function renderInsp(){
   ${r.f ? `<p class="note">${esc(r.f[lang] || r.f.en)}</p><p class="small mute src">${esc(t(r.f.s === 'web' ? 'webSrc' : r.f.s === 'web1' ? 'web1Src' : r.zone ? 'zoneSrc' : r.f.s === 'gen' ? 'genSrc' : 'cardSrc'))}${(r.f.src||[]).map(u=>{let d=u;try{d=new URL(u).hostname.replace(/^www\./,'')}catch(e){};return ' <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' ·')}</p>` : ''}
   ${st ? `<p class="note">${esc(tx(st.tx))}</p>` : ''}
   ${r.vil && r.note ? `<p class="note">${esc(r.note[lang] || r.note.en)}</p>` : ''}
-  ${r._pr ? `<section><h3 class="lbl">${esc(t('prodHere'))}</h3><div class="plist">${r._pr.map(p=>`<a class="prow" href="${esc(p.src)}" target="_blank" rel="noopener"><span>${esc(p.n)}${p.t ? ` <span class="k2">${esc(t(p.t))}</span>` : ''}</span><span class="k2">${esc(p.addr || '')}</span></a>`).join('')}</div></section>` : ''}
-  ${r.vil ? `<p class="small mute src">${esc(t('crusSrc'))} <a href="https://info.agriculture.gouv.fr/boagri/document_administratif-677d59b2-d392-4220-9fa3-e65dbc723244/telechargement" target="_blank" rel="noopener">${esc(t('crusLink'))}</a>${r._pr ? ' ' + esc(t('prodSrc')) + ' ' + r._pr.map(p=>{let d=p.src;try{d=new URL(p.src).hostname.replace(/^www\./,'')}catch(e){};return '<a href="'+esc(p.src)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' · ') : ''}</p>` : ''}
+  ${r._pr ? `<section><h3 class="lbl">${esc(t('prodHere'))}</h3><div class="plist">${r._pr.map(p=>`<button type="button" class="prow mp" data-pid="${esc(p.id)}"><span>${esc(p.n)}</span>${p.note ? `<span class="k2">${esc(p.note)}</span>` : ''}</button>`).join('')}</div></section>` : ''}
+  <button type="button" class="btn" data-addprod="1">${esc(t('pAddHere'))}</button>
+  ${r.vil ? `<p class="small mute src">${esc(t('crusSrc'))} <a href="https://info.agriculture.gouv.fr/boagri/document_administratif-677d59b2-d392-4220-9fa3-e65dbc723244/telechargement" target="_blank" rel="noopener">${esc(t('crusLink'))}</a>${0 ? ' ' + esc(t('prodSrc')) + ' ' + r._pr.map(p=>{let d=p.src;try{d=new URL(p.src).hostname.replace(/^www\./,'')}catch(e){};return '<a href="'+esc(p.src)+'" target="_blank" rel="noopener">'+esc(d)+'</a>'}).join(' · ') : ''}</p>` : ''}
   ${ks.length ? insideHtml(ks) : ''}
   ${mine.length ? `<section><h3 class="lbl">${esc(t('myHere'))}</h3><div>${mine.map(b=>bottleRow(b,false)).join('')}</div></section>` : ''}
   ${secs ? `<div class="secs">${secs}</div>` : ''}
@@ -728,10 +747,12 @@ async function panelClick(e){
   if(el.dataset.edit) return openForm(S.bottles.find(b=>b.id===el.dataset.edit));
   if('add' in el.dataset) return openForm({ region: el.dataset.add || S.sel || '' });
   if(el.dataset.soil) return setSoil(S.soil === el.dataset.soil ? null : el.dataset.soil);
+  if(el.dataset.pid){ const p = PRODS.find(x=>x.id === el.dataset.pid); if(p){ flyToProd(p); openProd(p) } return }
+  if(el.dataset.addprod){ openProd(null); return }
   if(el.id === 'closeInsp'){ const r = byId[S.sel]; return r && byId[r.p] ? select(r.p, true) : focusCountry(r ? r.c : S.ctry) }
   if(el.id === 'randBtn'){ const ks = Object.keys(STUDY).filter(id=>byId[id]); return select(ks[Math.floor(Math.random()*ks.length)], true) }
-  if(el.id === 'copyBtn'){ try{ await navigator.clipboard.writeText(JSON.stringify(S.bottles, null, 1)); $('copyMsg').textContent = t('copied') }catch{ $('imp').value = JSON.stringify(S.bottles); $('imp').select() } return }
-  if(el.id === 'impBtn'){ try{ const arr = JSON.parse($('imp').value); let k = 0; for(const b of arr) if(b && byId[b.region]){ await putBottle({ ...b, id: b.id || newId() }); k++ } $('impMsg').textContent = t('imported', { n: k }) }catch(err){ $('impMsg').textContent = String(err.message || err) } }
+  if(el.id === 'copyBtn'){ try{ await navigator.clipboard.writeText(JSON.stringify(PRODS.length ? { bottles:S.bottles, producers:PRODS } : S.bottles, null, 1)); $('copyMsg').textContent = t('copied') }catch{ $('imp').value = JSON.stringify(PRODS.length ? { bottles:S.bottles, producers:PRODS } : S.bottles); $('imp').select() } return }
+  if(el.id === 'impBtn'){ try{ let arr = JSON.parse($('imp').value); if(arr && !Array.isArray(arr)){ for(const p of arr.producers || []) if(p && p.n && Array.isArray(p.ll) && !PRODS.some(x=>x.id === p.id)) PRODS.push(p); saveProds(); linkProds(); arr = arr.bottles || [] } let k = 0; for(const b of arr) if(b && byId[b.region]){ await putBottle({ ...b, id: b.id || newId() }); k++ } $('impMsg').textContent = t('imported', { n: k }) }catch(err){ $('impMsg').textContent = String(err.message || err) } }
 }
 $('sideBody').addEventListener('click', panelClick);
 $('inspBody').addEventListener('click', panelClick);
@@ -749,7 +770,7 @@ function fitIds(ids){
 }
 function fitCountry(c){ fitIds((byCtry[c] || []).map(r=>r.id)) }
 // drill-down: globe shows countries; a country shows its big regions; a region shows its sub-regions; zooming in reveals one level more
-let PRODS = [], VCI = {}, VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
+let zSel = 0, zCtry = 0, PRODS = [], GEO = [], VCI = {}, VIS = [], VIS2 = new Set(), zThr = 99, ALPHA = {}, progMove = false;
 const groupsOf = list => { const g = list.filter(isGroup); return g.length >= 2 ? g : list };
 const levelKids = id => groupsOf((kids[id] || []).map(i=>byId[i]).filter(Boolean)).map(r=>r.id);
 const ctryTops = c => groupsOf(byCtry[c] || []).map(r=>r.id);
@@ -770,7 +791,7 @@ function boundsOf(ids){ let b = [180,90,-180,-90]; for(const id of ids){ const x
 function focusCountry(c){
   if(!c) return; S.ctry = c; S.sel = null; setSel(null); renderInsp(); if(innerWidth > 860 && S.view === 'map'){ const root = $('sideBody'), sub = root.querySelector('[data-sub="c:' + CSS.escape(c) + '"]'); if(sub && sub.hidden) toggleNode('c:' + c, root) }
   const ids = (byCtry[c] || []).map(r=>r.id);
-  if(map && ids.length){ const b = boundsOf(ids); zThr = targetZoom(b) + 1.3; progMove = true; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 7, duration: 1600, curve: 1.4, essential: true }) }
+  if(map && ids.length){ const b = boundsOf(ids); zCtry = Math.min(7, targetZoom(b)); zThr = zCtry + 1.3; progMove = true; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 7, duration: 1600, curve: 1.4, essential: true }) }
   refocus(); snap();
 }
 function drawLegend(){
@@ -782,10 +803,10 @@ function drawLegend(){
 }
 $('legend').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(id && byId[id]) select(id, true) });
 $('legend').addEventListener('mouseover', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(!mapReady) return; if(S.hov && S.hov !== id) map.setFeatureState({source:'reg', id:S.hov}, {hov:false}); S.hov = id || null; if(id) map.setFeatureState({source:'reg', id}, {hov:true}) });
-function refocus(){ computeFocus(); applyStates(); paintTheme(); drawLabels() }
+function refocus(){ drawCbar(); computeFocus(); applyStates(); paintTheme(); drawLabels() }
 function select(id, fly){
   S.sel = id || null; if(S.sel) S.ctry = byId[S.sel].c;
-  if(S.sel && map){ zThr = (fly ? targetZoom(byId[S.sel].bb) : map.getZoom()) + 1.3 }
+  if(S.sel && map){ zSel = fly ? targetZoom(byId[S.sel].bb) : map.getZoom(); zThr = zSel + 1.3; if(fly) progMove = true }
   setSel(S.sel); renderInsp(); drawLabels(); if(S.sel && innerWidth > 860) expandTo(S.sel);
   if(S.sel && fly && map){ const b = byId[S.sel].bb; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5, duration: 1600, curve: 1.4, essential: true }) }
   if(S.sel && innerWidth <= 860) scrollTo({ top: 0 });
@@ -890,6 +911,41 @@ $('form').addEventListener('submit', async e => {
   select(b.region, true);
 });
 $('ov').addEventListener('click', e => { if(e.target.id === 'ov') closeForm() });
+// producer dialog
+$('pdlg').addEventListener('click', e => { if(e.target.id === 'pdlg'){ $('pdlg').close(); return }
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.id === 'p_cancel'){ $('pdlg').close(); return }
+  if(b.id === 'p_del'){ PRODS = PRODS.filter(x=>x.id !== PD.id); saveProds(); linkProds(); $('pdlg').close(); renderInsp(); drawLabels(); return }
+  if(b.id === 'p_pick'){ readProd(); $('pdlg').close(); picking = true; document.body.classList.add('picking'); $('pickbar').textContent = t('pPickNow'); $('pickbar').hidden = false }
+});
+$('pform').addEventListener('input', e => { if(e.target.id !== 'p_loc') return; const ll = parseLoc(e.target.value), pl = ll ? placeAt(ll) : null; $('p_where').textContent = ll ? (pl ? pathOf(pl) + t('pathSep') + locName(pl) : t('pNoPlace')) : '' });
+$('pform').addEventListener('submit', e => { e.preventDefault(); readProd();
+  if(!PD.n){ $('p_err').textContent = t('pNeedName'); return } if(!PD.ll){ $('p_err').textContent = t('pNeedLoc'); return }
+  const p = { id:PD.id, n:PD.n, ll:[+PD.ll[0].toFixed(6), +PD.ll[1].toFixed(6)], url:PD.url, note:PD.note, ts:Date.now() };
+  const i = PRODS.findIndex(x=>x.id === p.id); if(i >= 0) PRODS[i] = p; else PRODS.push(p);
+  saveProds(); linkProds(); $('pdlg').close(); flyToProd(p); const pl = placeAt(p.ll); if(pl && pl.id !== S.sel) select(pl.id, false); else renderInsp(); drawLabels() });
+$('addProd').addEventListener('click', () => openProd(null));
+function endPick(){ picking = false; document.body.classList.remove('picking'); $('pickbar').hidden = true }
+// levels: breadcrumbs over the map, Esc / Backspace / mouse back / zooming out go one level up
+function levelChain(){ const r = byId[S.sel], out = []; let p = r; while(p){ out.unshift(p); p = byId[p.p] } return out }
+function drawCbar(){
+  const c = curCtry(), chain = levelChain(), el = $('cbar'); if(!el) return;
+  if(!c && !chain.length){ el.innerHTML = ''; return }
+  const items = [['world', t('world')], ...(c ? [['c:' + c, ctryName(c)]] : []), ...chain.map(r=>[r.id, locName(r)])];
+  el.innerHTML = `<button type="button" class="up" data-up="1" aria-label="${esc(t('up'))}" title="${esc(t('up'))} (Esc)">${ic('chev').replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>` + items.map(([k,n],i)=>(i ? '<i>›</i>' : '') + `<button type="button" data-lv="${esc(k)}" aria-current="${i === items.length - 1}">${esc(n)}</button>`).join('');
+}
+$('cbar').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.up) return goUp(true); const k = b.dataset.lv;
+  if(k === 'world') return toWorld(); if(k.startsWith('c:')) return focusCountry(k.slice(2)); if(byId[k] && k !== S.sel) select(k, true) });
+function toWorld(){ S.ctry = null; zThr = 99; select(null); if(map){ progMove = true; map.flyTo({ center:map.getCenter(), zoom:Math.min(map.getZoom(), 3.2), duration:1400, essential:true }) } }
+function goUp(fly){ const r = byId[S.sel]; if(r){ if(byId[r.p]) return select(r.p, fly); return fly ? focusCountry(r.c) : (S.sel = null, setSel(null), renderInsp(), refocus()) } if(S.ctry) return toWorld() }
+addEventListener('keydown', e => {
+  if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+  if(document.querySelector('dialog[open]')) return;
+  if(e.key === 'Escape'){ if(picking){ endPick(); if(PD) openProd(PD); return } if(typing){ e.target.blur(); return } goUp(true) }
+  else if(e.key === 'Backspace' && !typing){ e.preventDefault(); goUp(true) }
+});
+addEventListener('mouseup', e => { if(e.button === 3 && !document.querySelector('dialog[open]')){ e.preventDefault(); goUp(true) } });
 
 // ---------- map ----------
 const isDark = () => true;
@@ -916,6 +972,47 @@ const colOf = (id, i) => byId[id]?.vil ? CRUC[cruCI(byId[id])] : regCol(i);
 const FC = c => ['case', has, .75, st('hl'), .5, ['all', st('sel'), st('vis')], .45, st('sel'), .05, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .66, st('vis'), .42, st('vis2'), c ? .32 : 0, 0];
 const FD = ['case', has, .45, st('hl'), .35, ['all', st('sel'), st('vis')], .28, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .3, st('vis'), .18, st('vis2'), .13, 0];
 const FD2 = ['case', has, .22, ['all', st('hov'), ['any', st('vis'), st('vis2')]], .08, 0];
+// ---------- my producers: a name on a point, from a Google Maps link, coordinates or a click ----------
+const PKEY = 'wad.producers.v1';
+function loadProds(){ try{ const a = JSON.parse(ls.get(PKEY) || '[]'); return Array.isArray(a) ? a.filter(p=>p && p.n && Array.isArray(p.ll)) : [] }catch{ return [] } }
+function saveProds(){ ls.set(PKEY, JSON.stringify(PRODS)) }
+function inRing(pt, r){ let c = false; for(let i = 0, j = r.length - 1; i < r.length; j = i++){ const [xi, yi] = r[i], [xj, yj] = r[j]; if((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c } return c }
+function inGeom(pt, g){ for(const p of (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)) if(inRing(pt, p[0]) && !p.slice(1).some(h=>inRing(pt, h))) return true; return false }
+function placeAt(ll){ let best = null; for(const f of GEO){ const r = byId[f.properties.id]; if(!r || !r.bb || !f.geometry) continue; const b = r.bb; if(ll[0] < b[0] || ll[0] > b[2] || ll[1] < b[1] || ll[1] > b[3]) continue; if(best && (r._a || 0) >= (best._a || 0)) continue; if(inGeom(ll, f.geometry)) best = r } return best }
+function linkProds(){
+  for(const r of R){ delete r._pr; if(r._k0 != null) r._k = r._k0 }
+  for(const p of PRODS){ const r = placeAt(p.ll); p.v = r ? r.id : null; if(r){ (r._pr ??= []).push(p); r._k += ' ' + norm(p.n) } }
+  if(mapReady && map.getSource('prod')) map.getSource('prod').setData(prodGeo());
+}
+const prodGeo = () => ({ type:'FeatureCollection', features: PRODS.map(p=>({ type:'Feature', properties:{ id:p.id }, geometry:{ type:'Point', coordinates:p.ll } })) });
+function parseLoc(t){
+  t = (t || '').trim(); let m;
+  const ok = (la, lo) => { la = +la; lo = +lo; return isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? [lo, la] : null };
+  if((m = t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/))) return ok(m[1], m[2]);
+  if((m = t.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/))) return ok(m[1], m[2]);
+  if((m = t.match(/[?&](?:q|query|ll|center|destination)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i))) return ok(m[1], m[2]);
+  if((m = t.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/))) return ok(m[1].replace(',', '.'), m[2].replace(',', '.'));
+  return null;
+}
+let PD = null, picking = false;
+function openProd(p){
+  PD = p ? { ...p } : { id: 'p' + Date.now().toString(36), n:'', ll:null, note:'', url:'' };
+  drawProd(); if(!$('pdlg').open) $('pdlg').showModal(); setTimeout(()=>$('p_n')?.focus(), 30);
+}
+function drawProd(){
+  const old = PRODS.some(x=>x.id === PD.id), place = PD.ll ? placeAt(PD.ll) : null;
+  $('pform').innerHTML = `<h2>${esc(t(old ? 'pEdit' : 'pNew'))}</h2>
+  <div class="f"><label for="p_n">${esc(t('pName'))}</label><input class="field" id="p_n" value="${esc(PD.n)}" placeholder="Champagne Novak" required></div>
+  <div class="f"><label for="p_loc">${esc(t('pLoc'))}</label><input class="field" id="p_loc" value="${PD.ll ? esc(PD.ll[1].toFixed(6) + ', ' + PD.ll[0].toFixed(6)) : ''}" placeholder="https://www.google.com/maps/place/…  або  49.0451, 3.9420">
+    <p class="small mute">${esc(t('pLocHint'))}</p>
+    <div class="row"><button type="button" class="btn" id="p_pick">${esc(t('pPick'))}</button><span class="small" id="p_where" role="status">${PD.ll ? esc(place ? pathOf(place) + t('pathSep') + locName(place) : t('pNoPlace')) : ''}</span></div></div>
+  <div class="f"><label for="p_url">${esc(t('pUrl'))}</label><input class="field" id="p_url" type="url" value="${esc(PD.url || '')}" placeholder="https://"></div>
+  <div class="f"><label for="p_note">${esc(t('pNote'))}</label><textarea class="field" id="p_note" rows="3">${esc(PD.note || '')}</textarea></div>
+  <p class="err" id="p_err" role="alert"></p>
+  <div class="row"><button type="submit" class="btn pri">${esc(t('save'))}</button><button type="button" class="btn quiet" id="p_cancel">${esc(t('cancel'))}</button>${old ? `<button type="button" class="btn del" id="p_del">${esc(t('del'))}</button>` : ''}</div>`;
+}
+function readProd(){ PD.n = $('p_n').value.trim(); PD.url = $('p_url').value.trim(); PD.note = $('p_note').value.trim(); const ll = parseLoc($('p_loc').value); if(ll) PD.ll = ll; else if($('p_loc').value.trim()) PD.ll = null }
+function flyToProd(p){ if(!map) return; progMove = true; map.flyTo({ center:p.ll, zoom: Math.max(map.getZoom(), 15), duration:1400, essential:true }) }
 const fillOp = () => zThr < 12 ? ['step', ['zoom'], FC(false), zThr, FC(true), 12, FD, 14, FD2] : ['step', ['zoom'], FC(false), 12, FD, 14, FD2];
 const lineW = ['case', ['all', st('sel'), st('vis')], 2.8, st('sel'), 1.8, st('hov'), 1.6, st('vis'), .9, .6];
 function paintTheme(){ if(!mapReady) return; const p = PAL();
@@ -956,7 +1053,7 @@ function paintLabels(){
   const sel = byId[S.sel], show2 = z >= zThr;
   if(sel && !VIS.includes(sel.id) && !kids[sel.id]?.length) put(sel.ctr[0], sel.ctr[1], locName(sel), 's', 9.5);
   VIS.forEach((id, i) => { const r = byId[id], a = r?.lab || r?.ctr; if(a) put(a[0], a[1], locName(r), id === S.sel ? 's' : r.vil && !r.cru ? 'gv' : 'g', r.vil && !r.cru ? 7 : 8.4, id, colOf(id, i)) });
-  if(z >= 10.8 && PRODS.length){ const b = map.getBounds(); for(const p of PRODS){ if(b.contains(p.ll)) put(p.ll[0], p.ll[1], p.n, 'pr', 7.6, p.v) } }
+  if(z >= 9.5 && PRODS.length){ const b = map.getBounds(); for(const p of PRODS){ if(b.contains(p.ll)) put(p.ll[0], p.ll[1], p.n, 'pr', 7.6, 'P:' + p.id) } }
   if(!byCtry[curCtry()] || z < 4.2) for(const c of CL) put(c.x, c.y, c.name(), 'c', 7.4);
   if(show2){ let cnt = 0; for(const id of [...VIS2].sort((a,b)=>(byId[b]._a||0)-(byId[a]._a||0))){ if(cnt > 40) break; const r = byId[id], a = r?.lab || r?.ctr; if(a && put(a[0], a[1], locName(r), 'r', 7, id)) cnt++ } }
   $('labels').innerHTML = out.join('');
@@ -986,11 +1083,11 @@ function zoneGeo(r){
 
 async function boot(){
   renderChrome();
-  const total = 9.29e6; let got = 0;
+  const total = 9.29e6; PRODS = loadProds(); let got = 0;
   const tick = n => { got += n; $('loadTxt').textContent = `${t('loading')}: ${(got/1e6).toFixed(1)} ${t('of')} ${(total/1e6).toFixed(1)} MB`; $('loadBar').style.transform = `scaleX(${Math.min(1, got/total)})` };
   tick(0);
   let regs, eu, us, world, ZN, CD, EX, GP, ZG, CV;
-  try{ [regs, eu, us, world, NM, ZN, CD, EX, GP, ZG, CV, PRODS] = await Promise.all(['data/regions.json','data/eu.topo.json','data/us.topo.json','data/countries.topo.json','data/names.json','data/zones.json','data/cards.json','data/extra.json','data/groups.json','data/zonegeo.json','data/champ_villages.json','data/champ_producers.json'].map(u=>fetchJson(u, tick))) }
+  try{ [regs, eu, us, world, NM, ZN, CD, EX, GP, ZG, CV] = await Promise.all(['data/regions.json','data/eu.topo.json','data/us.topo.json','data/countries.topo.json','data/names.json','data/zones.json','data/cards.json','data/extra.json','data/groups.json','data/zonegeo.json','data/champ_villages.json'].map(u=>fetchJson(u, tick))) }
   catch(err){ $('loadTxt').textContent = String(err.message || err); return }
   R = regs; for(const x of EX.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const x of CV.regions){ NM.uk[x.id] = x.uk; R.push(x) } for(const r of R){ if(r.id in EX.reparent) r.p = EX.reparent[r.id] || null; r._k = norm(r.n + ' ' + (NM.uk[r.id]||'') + ' ' + (NM.lat[r.id]||'') + (r.c==='US' ? ' usa ' + (r.st||'') : '')); byId[r.id] = r }
   ZN = ZN.concat(GP); addZones(ZN); for(const id in CD) if(byId[id]) byId[id].f = CD[id];
@@ -1002,7 +1099,7 @@ async function boot(){
   if(S.sel && !byId[S.sel]) S.sel = null;
   renderChrome(); renderSide(); renderInsp();
   const fc = [eu, us].flatMap(tp => topojson.feature(tp, Object.values(tp.objects)[0]).features).concat(EX.features, ZG.features, CV.features);
-  for(const p of PRODS){ const v = byId[p.v]; if(v){ v._k += ' ' + norm(p.n); (v._pr ??= []).push(p) } }
+  GEO = fc; for(const r of R) r._k0 = r._k; linkProds();
   const gdep = r => { let d = 0, p = r.p; while(p && byId[p]){ if(!byId[p].zone) d++; p = byId[p].p } return d };
   const topOf = r => { let q = r; while(q.p && byId[q.p] && !byId[q.p].zone) q = byId[q.p]; return q.id }, hsh = x => { let h = 0; for(const ch of x) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h };
   for(const r of R) r._a = r.zone ? geoDesc(r.id).reduce((x,id)=>x + (byId[id].a || 0), 0) : r.a;
@@ -1042,7 +1139,7 @@ async function boot(){
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, intro = !S.sel && !calm;
   map = new maplibregl.Map({ container:'map', center: intro ? [40,22] : [8,46], zoom: intro ? 1.5 : 3.4, minZoom:0.8, maxZoom: ONLINE ? 19 : 14, maxPitch:70, dragRotate:true, pitchWithRotate:true, touchPitch:true,
     attributionControl:{ compact:true, customAttribution:'Imagery: NASA Blue Marble' + (ONLINE ? ', Esri World Imagery; terrain: Mapzen/AWS' : '') + ' · Candiago et al. 2022, UC Davis AVA, Natural Earth' },
-    style:{ version:8, ...(ONLINE ? { glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}), projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, prod:{ type:'geojson', data:{ type:'FeatureCollection', features:PRODS.map(p=>({ type:'Feature', properties:{ v:p.v }, geometry:{ type:'Point', coordinates:p.ll } })) } }, ...onSrc },
+    style:{ version:8, ...(ONLINE ? { glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}), projection:{ type: VW.globe ? 'globe' : 'mercator' }, sources:{ satW:{ type:'raster', tiles:[tileBase], tileSize:256, maxzoom:3, attribution:'NASA Blue Marble' }, satE:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-11,34,35,60] }, satU:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:4, maxzoom:6, bounds:[-125,25,-67,49] }, satD:{ type:'raster', tiles:[tileBase], tileSize:256, minzoom:7, maxzoom:8, bounds:[-6,35.4,20,52] }, w:{ type:'geojson', data:land }, cb:{ type:'geojson', data:topojson.mesh(world, world.objects.countries, (a,b)=>a!==b) }, reg:{ type:'geojson', data:{ type:'FeatureCollection', features:fc }, promoteId:'id' }, prod:{ type:'geojson', data:prodGeo() }, ...onSrc },
       layers:[ { id:'bg', type:'background', paint:{ 'background-color':p.sea, 'background-opacity':.8 } },
         { id:'land', type:'fill', source:'w', paint:{ 'fill-color': VW.sat ? p.land : landColor } },
         ...[['sat','satW',0],['satE','satE',4],['satU','satU',4],['satD','satD',7]].map(([id,src,mz]) => ({ id, type:'raster', source:src, minzoom:mz, layout:{ visibility: VW.sat ? 'visible' : 'none' }, paint:{ 'raster-fade-duration':150, 'raster-saturation':-.12, 'raster-brightness-max':['interpolate',['linear'],['zoom'],3,.95,7,.8,10,.62] } })),
@@ -1055,7 +1152,7 @@ async function boot(){
           'line-opacity':lineOp(),
           'line-width':lineW } },
         ...ref,
-        { id:'prod', type:'circle', source:'prod', minzoom:9.5, paint:{ 'circle-radius':['interpolate',['linear'],['zoom'],9.5,3,13,6], 'circle-color':'#f3f1ec', 'circle-stroke-color':'#8a1f45', 'circle-stroke-width':2 } },
+        { id:'prod', type:'circle', source:'prod', minzoom:6, paint:{ 'circle-radius':['interpolate',['linear'],['zoom'],9.5,3,13,6], 'circle-color':'#f3f1ec', 'circle-stroke-color':'#8a1f45', 'circle-stroke-width':2 } },
         { id:'chl', type:'line', source:'w', paint:{ 'line-color':'#ffffff', 'line-width':2.4, 'line-opacity':['case', st('hov'), .75, 0] } },
         { id:'bhalo', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.halo, 'line-opacity':.7, 'line-blur':2, 'line-width':['interpolate',['linear'],['zoom'],2,4,8,9] } },
         { id:'borders', type:'line', source:'cb', layout:{ 'line-join':'round' }, paint:{ 'line-color':p.border, 'line-opacity':.92, 'line-width':['interpolate',['linear'],['zoom'],2,.9,8,2.2] } } ] } });
@@ -1097,14 +1194,19 @@ async function boot(){
   });
   map.on('mouseout', () => { $('tip').style.display = 'none'; hovCtry(null) });
   $('labels').addEventListener('wheel', e => { if(e.target.closest('[data-id]')){ e.preventDefault(); map.getCanvas().dispatchEvent(new WheelEvent('wheel', e)) } }, { passive:false });
-  $('labels').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(id && byId[id]) select(id, true) });
+  $('labels').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if(!id) return; if(id.startsWith('P:')){ const p = PRODS.find(x=>'P:' + x.id === id); if(p) openProd(p); return } if(byId[id]) select(id, true) });
+  map.on('contextmenu', e => { e.preventDefault(); openProd(null); PD.ll = [e.lngLat.lng, e.lngLat.lat]; drawProd() });
   map.on('click', e => {
+    if(picking){ endPick(); PD.ll = [e.lngLat.lng, e.lngLat.lat]; openProd(PD); return }
+    const pf = map.queryRenderedFeatures(e.point, { layers:['prod'] })[0]; if(pf){ const p = PRODS.find(x=>x.id === pf.properties.id); if(p) return openProd(p) }
     const r = pick(e.point, true); if(r) return select(r.id, true);
     const c = pickCtry(e.point); if(c && c !== curCtry()) return focusCountry(c);
     const cur = byId[S.sel]; if(cur) return byId[cur.p] ? select(cur.p, true) : focusCountry(cur.c);
   });
   // zooming without clicking: the country in the middle of the screen takes focus, zooming out to the globe releases it
-  map.on('moveend', () => { if(progMove){ progMove = false; return } if(S.sel) return; const z = map.getZoom();
+  map.on('moveend', () => { if(progMove){ progMove = false; return } const z = map.getZoom();
+    if(S.sel){ if(z < zSel - 1.6){ const r = byId[S.sel]; if(byId[r.p]){ const p = byId[r.p]; select(p.id, false); zSel = Math.min(z, targetZoom(p.bb)) } else { S.sel = null; setSel(null); renderInsp(); zCtry = Math.min(z, zCtry || z); refocus() } } return }
+    if(S.ctry && zCtry && z < zCtry - 1.8){ S.ctry = null; zThr = 99; zCtry = 0; refocus(); return }
     if(z >= 4.6){ const q = $('map').getBoundingClientRect(), lft = innerWidth > 860 && !sideOff ? 396 : 0, c = pickCtry({ x: (lft + q.width - (S.sel ? 424 : 0)) / 2, y: q.height / 2 }); if(c && c !== S.ctry && byCtry[c]){ S.ctry = c; zThr = z + 1.3; refocus() } }
     else if(z < 3 && S.ctry){ S.ctry = null; zThr = 99; refocus() } });
   new MutationObserver(paintTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
