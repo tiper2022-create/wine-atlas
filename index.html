@@ -361,6 +361,7 @@ body.side-off .cbar{left:140px;max-width:calc(100vw - 420px)}body.has-insp .cbar
 .pickbar{position:fixed;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:14px;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
 .pickbar[hidden]{display:none}body.picking #map canvas{cursor:crosshair!important}
 .mp{flex-direction:column;align-items:flex-start;gap:2px}
+#nav button{font-size:13.5px;padding:0 4px}
 .ptog{top:auto;bottom:16px;left:540px;gap:9px}.ptog .dot{width:10px;height:10px;border-radius:50%;background:#f3f1ec;box-shadow:0 0 0 2px #8a1f45,0 0 10px 2px rgba(255,214,229,.7)}
 .ptog[aria-pressed=false]{color:var(--muted)}.ptog[aria-pressed=false] .dot{background:transparent;box-shadow:0 0 0 1.5px var(--muted)}
 body.side-off .ptog{left:156px}
@@ -398,7 +399,7 @@ body.side-off .ptog{left:156px}
       <div class="brand"><div><h1 id="ttl">Винний атлас</h1><p id="sub">Межі апеласьйонів з офіційних реєстрів</p></div>
         <div class="seg lang" id="lang"><button type="button" data-l="uk" aria-pressed="true">UA</button><button type="button" data-l="en">EN</button></div><button type="button" class="icon" id="hideSide" aria-label="Сховати панель"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button></div>
       <div class="rel"><input class="field" id="q" type="search" autocomplete="off"><ul class="hits" id="hits"></ul></div>
-      <div class="seg" id="nav"><button type="button" data-v="map" aria-current="true">Регіони</button><button type="button" data-v="diary">Щоденник</button><button type="button" data-v="study">Ґрунти</button></div>
+      <div class="seg" id="nav"><button type="button" data-v="map" aria-current="true">Регіони</button><button type="button" data-v="diary">Щоденник</button><button type="button" data-v="prods">Виробники</button><button type="button" data-v="study">Ґрунти</button></div>
     </div>
     <div class="scroll" id="sideBody"></div>
   </section>
@@ -422,7 +423,7 @@ body.side-off .ptog{left:156px}
 {
 // ---------- words (add a language by adding a key) ----------
 const L = {
-  uk: { title:'Винний атлас', sub:'{n} апеласьйонів з офіційних реєстрів. Натисніть будь-який контур.', map:'Регіони', diary:'Щоденник', study:'Ґрунти',
+  uk: { title:'Винний атлас', sub:'{n} апеласьйонів з офіційних реєстрів. Натисніть будь-який контур.', map:'Регіони', diary:'Щоденник', prods:'Виробники', pFilter:'Фільтр за назвою чи селом', pCount:'{n} виробників', pMineH:'Мої', pNoMine:'Своїх виробників ще немає. Додайте за посиланням з Google Maps, координатами чи точкою на карті.', pOther:'Без регіону', study:'Ґрунти',
     search:'Barolo, Pauillac, Napa Valley…', loading:'Завантажую межі апеласьйонів', of:'з',
     area:'Площа', reg:'Захищено з', yield:'Макс. врожай', dens:'Мін. щільність посадки', irr:'Зрошення', state:'Штат',
     perha:'гл/га', kgha:'кг/га', vha:'лоз/га', km2:'км²', yes:'дозволене', no:'заборонене', both:'залежить від вина',
@@ -447,7 +448,7 @@ const L = {
     lvCountry:'Країна', lvRegion:'Регіон', lvSub:'Субрегіон', lvApp:'Апеласьйон', insideT:'Усередині', showMore:'Показати ще {n}', secAbout:'Про регіон', secSoil:'Ґрунти й клімат', secGrapes:'Сорти',
     ledeG:'{kind}: {where}. Усередині: {n}.', ledeSub:'{kind}, {where}. Усередині: {n}.', ledeApp:'{kind}, {where}, {area} км².', pathSep:' › ', vGlobe:'Глобус', vFlat:'Пласка', vSat:'Супутник', vScheme:'Акрил', v3d:'3D', vGroup:'Вигляд мапи',
     photo:'Фото пляшки', addPhoto:'Додати фото', changePhoto:'Замінити', removePhoto:'Прибрати', photoBusy:'Обробляю фото…', photoFail:'Не вдалося прочитати це фото. Спробуйте інше.', saving:'Зберігаю…', photoHint:'Зробіть знімок або оберіть із галереї. Фото стискається.'},
-  en: { title:'Wine atlas', sub:'{n} appellations from official registers. Click any outline.', map:'Regions', diary:'Diary', study:'Soils',
+  en: { title:'Wine atlas', sub:'{n} appellations from official registers. Click any outline.', map:'Regions', diary:'Diary', prods:'Producers', pFilter:'Filter by name or village', pCount:'{n} producers', pMineH:'Mine', pNoMine:'No producers of your own yet. Add one from a Google Maps link, coordinates or a point on the map.', pOther:'No region', study:'Soils',
     search:'Barolo, Pauillac, Napa Valley…', loading:'Loading appellation boundaries', of:'of',
     area:'Area', reg:'Protected since', yield:'Max yield', dens:'Min planting density', irr:'Irrigation', state:'State',
     perha:'hl/ha', kgha:'kg/ha', vha:'vines/ha', km2:'km²', yes:'allowed', no:'prohibited', both:'depends on the wine',
@@ -616,7 +617,7 @@ function bottleRow(b, showRegion){
 function renderSide(){
   const el = $('sideBody');
   if(!R.length){ el.innerHTML = ''; return }
-  el.innerHTML = S.view === 'diary' ? diaryHtml() : S.view === 'study' ? studyHtml() : treeHtml();
+  el.innerHTML = S.view === 'diary' ? diaryHtml() : S.view === 'study' ? studyHtml() : S.view === 'prods' ? prodsHtml() : treeHtml();
 }
 // kind of a node: region / state (a zone that groups appellations), sub-region, or appellation
 function kindOf(r){
@@ -691,6 +692,19 @@ function backupHtml(){
     <div class="f"><label for="imp">${esc(t('importL'))}</label><textarea class="field" id="imp" rows="3"></textarea></div>
     <div class="row"><button type="button" class="btn" id="impBtn">${esc(t('doImport'))}</button><span class="small mute" id="impMsg" role="status"></span></div></div></details>`;
 }
+// producers tab: mine first, then verified ones grouped by region › village
+let PQ = '';
+function prodsHtml(){
+  const all = allProds(), q = norm(PQ), vOf = p => byId[P_V[p.id]], match = p => !q || norm(p.n + ' ' + (vOf(p) ? locName(vOf(p)) + ' ' + vOf(p).n : '') + ' ' + (p.wines || []).map(w=>w.n).join(' ')).includes(q);
+  const row = p => { const v = vOf(p); return `<button type="button" class="prow mp" data-pid="${esc(p.id)}"><span>${esc(p.n)}${p.wines?.length ? ` <span class="ztag">${esc(t('pWinesN', { n: p.wines.length }))}</span>` : ''}</span><span class="k2">${esc(v ? locName(v) : t('pOther'))}</span></button>` };
+  const mine = all.filter(p=>p.mine && match(p)), cur = all.filter(p=>!p.mine && match(p));
+  const groups = {}; for(const p of cur){ const v = vOf(p); let top = v; while(top && byId[top.p] && !byId[top.p].zone && byId[top.p].p) top = byId[top.p]; const g = v ? (byId[v.p] ? locName(byId[v.p]) : locName(v)) : t('pOther'); (groups[g] ??= []).push(p) }
+  return `<div class="stack"><input class="field" id="pq" type="search" value="${esc(PQ)}" placeholder="${esc(t('pFilter'))}" aria-label="${esc(t('pFilter'))}">
+    <div class="row"><button type="button" class="btn pri" data-addprod="1">${esc(t('pAddHere'))}</button><span class="small mute">${esc(t('pCount', { n: all.length }))}</span></div></div>
+  <section><h3 class="lbl">${esc(t('pMineH'))} <span class="num">${mine.length}</span></h3>${mine.length ? `<div class="plist">${mine.sort((a,b)=>a.n.localeCompare(b.n)).map(row).join('')}</div>` : `<p class="small mute">${esc(t('pNoMine'))}</p>`}</section>
+  ${Object.keys(groups).sort((a,b)=>a.localeCompare(b, lang)).map(g=>`<section><h3 class="lbl">${esc(g)} <span class="num">${groups[g].length}</span></h3><div class="plist">${groups[g].sort((a,b)=>a.n.localeCompare(b.n)).map(row).join('')}</div></section>`).join('')}`;
+}
+$('sideBody').addEventListener('input', e => { if(e.target.id !== 'pq') return; PQ = e.target.value; const pos = e.target.selectionStart; renderSide(); const i = $('pq'); if(i){ i.focus(); i.setSelectionRange(pos, pos) } });
 function studyHtml(){
   const curated = Object.keys(STUDY).filter(id=>byId[id]);
   const byC = {}; for(const id of curated) (byC[byId[id].c] ??= []).push(id);
@@ -958,7 +972,7 @@ $('ov').addEventListener('click', e => { if(e.target.id === 'ov') closeForm() })
 $('pdlg').addEventListener('click', e => { if(e.target.id === 'pdlg'){ $('pdlg').close(); return }
   const b = e.target.closest('button'); if(!b) return;
   if(b.id === 'p_cancel'){ $('pdlg').close(); return }
-  if(b.id === 'p_del'){ PRODS = PRODS.filter(x=>x.id !== PD.id); saveProds(); linkProds(); $('pdlg').close(); if(S.prod === PD.id) S.prod = null; renderInsp(); drawLabels(); drawCbar(); return }
+  if(b.id === 'p_del'){ PRODS = PRODS.filter(x=>x.id !== PD.id); saveProds(); linkProds(); $('pdlg').close(); if(S.prod === PD.id) S.prod = null; renderInsp(); if(S.view === 'prods') renderSide(); drawLabels(); drawCbar(); return }
   if(b.id === 'p_wadd'){ readWines(); PD.wines.push({ s:'sparkling' }); $('p_wines').innerHTML = PD.wines.map(wineRow).join(''); $('p_wines').lastElementChild?.querySelector('input')?.focus(); return }
   if(b.dataset.wdel != null){ readWines(); b.closest('.wrow').remove(); readWines(); $('p_wines').innerHTML = PD.wines.map(wineRow).join(''); return }
   if(b.id === 'p_find'){ findByName(); return }
@@ -971,7 +985,7 @@ $('pform').addEventListener('submit', e => { e.preventDefault(); readProd();
   if(PD.mine){ const p = { id:PD.id, n:PD.n, ll:[+PD.ll[0].toFixed(6), +PD.ll[1].toFixed(6)], url:PD.url, note:PD.note, wines:PD.wines, ts:Date.now() };
     const i = PRODS.findIndex(x=>x.id === p.id); if(i >= 0) PRODS[i] = p; else PRODS.push(p) }
   else PX[PD.id] = { url:PD.url, note:PD.note, wines:PD.wines };
-  saveProds(); linkProds(); $('pdlg').close(); openProdCard(PD.id, true) });
+  saveProds(); linkProds(); $('pdlg').close(); openProdCard(PD.id, true); if(S.view === 'prods') renderSide() });
 $('addProd').addEventListener('click', () => openProd(null));
 $('prodTog').addEventListener('click', () => { SHOWP = !SHOWP; ls.set('atlas-prods', SHOWP ? 'on' : 'off'); $('prodTog').setAttribute('aria-pressed', SHOWP); if(mapReady) for(const id of ['prod','prodg']) map.setLayoutProperty(id, 'visibility', SHOWP ? 'visible' : 'none'); drawLabels() });
 // a strip that overflows scrolls sideways with the wheel or by dragging, and fades at the edge that hides more
@@ -1045,6 +1059,7 @@ function linkProds(){
   for(const r of R){ delete r._pr; if(r._k0 != null) r._k = r._k0 }
   for(const p of allProds()){ const r = placeAt(p.ll); if(r){ (r._pr ??= []).push(p.id); r._k += ' ' + norm(p.n) } P_V[p.id] = r ? r.id : null }
   if(mapReady && map.getSource('prod')) map.getSource('prod').setData(prodGeo());
+  if(S.view === 'prods') renderSide();
 }
 const P_V = {}, prodGeo = () => ({ type:'FeatureCollection', features: allProds().map(p=>({ type:'Feature', properties:{ id:p.id, mine: p.mine ? 1 : 0 }, geometry:{ type:'Point', coordinates:p.ll } })) });
 function parseLoc(t){
@@ -1303,11 +1318,11 @@ async function boot(){
 function snap(){ self.claude?.hot?.snapshot?.(() => ({ view:S.view, sel:S.sel, ctry:S.ctry, soil:S.soil, form: F && $('ov').open ? (readForm(), Object.fromEntries(Object.entries(F).filter(([k]) => k[0] !== '_'))) : null })) }
 function start(d){
   d = d || {};
-  const h = location.hash.slice(1); S.view = ['map','diary','study'].includes(h) ? h : (d.view || 'map');
+  const h = location.hash.slice(1); S.view = ['map','diary','study','prods'].includes(h) ? h : (d.view || 'map');
   S.sel = d.sel || null; S.ctry = d.ctry || null; S.soil = d.soil || null;
   boot().then(() => { if(d.form) openForm(d.form) });
 }
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(['map','diary','study'].includes(h) && h !== S.view){ S.view = h; renderChrome(); renderSide() } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(['map','diary','study','prods'].includes(h) && h !== S.view){ S.view = h; renderChrome(); renderSide() } });
 addEventListener('resize', drawLabels);
 const hot = self.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
