@@ -357,6 +357,7 @@ body.side-off .legend{left:12px}
 @media(hover:hover){.cbar button:hover{color:var(--ink);background:rgba(255,255,255,.08)}}
 body.side-off .cbar{left:140px;max-width:calc(100vw - 420px)}body.has-insp .cbar{max-width:calc(100vw - 840px)}
 .legend.regs{top:62px}
+.addp,.ptog{display:none!important}
 .addp{top:auto;bottom:16px;left:396px}body.side-off .addp{left:12px}
 .pickbar{position:fixed;z-index:4;top:12px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-size:14px;background:var(--accent-fill);color:var(--accent-ink);box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
 .pickbar[hidden]{display:none}body.picking #map canvas{cursor:crosshair!important}
@@ -423,7 +424,7 @@ body.side-off .ptog{left:156px}
 {
 // ---------- words (add a language by adding a key) ----------
 const L = {
-  uk: { title:'Винний атлас', sub:'{n} апеласьйонів з офіційних реєстрів. Натисніть будь-який контур.', map:'Регіони', diary:'Щоденник', prods:'Виробники', pFilter:'Фільтр за назвою чи селом', pCount:'{n} виробників', pMineH:'Мої', pNoMine:'Своїх виробників ще немає. Додайте за посиланням з Google Maps, координатами чи точкою на карті.', pOther:'Без регіону', study:'Ґрунти',
+  uk: { title:'Винний атлас', sub:'{n} апеласьйонів з офіційних реєстрів. Натисніть будь-який контур.', map:'Регіони', diary:'Щоденник', prods:'Виробники', pHideMap:'Сховати на карті', pShowMap:'Показати на карті', pFilter:'Фільтр за назвою чи селом', pCount:'{n} виробників', pMineH:'Мої', pNoMine:'Своїх виробників ще немає. Додайте за посиланням з Google Maps, координатами чи точкою на карті.', pOther:'Без регіону', study:'Ґрунти',
     search:'Barolo, Pauillac, Napa Valley…', loading:'Завантажую межі апеласьйонів', of:'з',
     area:'Площа', reg:'Захищено з', yield:'Макс. врожай', dens:'Мін. щільність посадки', irr:'Зрошення', state:'Штат',
     perha:'гл/га', kgha:'кг/га', vha:'лоз/га', km2:'км²', yes:'дозволене', no:'заборонене', both:'залежить від вина',
@@ -448,7 +449,7 @@ const L = {
     lvCountry:'Країна', lvRegion:'Регіон', lvSub:'Субрегіон', lvApp:'Апеласьйон', insideT:'Усередині', showMore:'Показати ще {n}', secAbout:'Про регіон', secSoil:'Ґрунти й клімат', secGrapes:'Сорти',
     ledeG:'{kind}: {where}. Усередині: {n}.', ledeSub:'{kind}, {where}. Усередині: {n}.', ledeApp:'{kind}, {where}, {area} км².', pathSep:' › ', vGlobe:'Глобус', vFlat:'Пласка', vSat:'Супутник', vScheme:'Акрил', v3d:'3D', vGroup:'Вигляд мапи',
     photo:'Фото пляшки', addPhoto:'Додати фото', changePhoto:'Замінити', removePhoto:'Прибрати', photoBusy:'Обробляю фото…', photoFail:'Не вдалося прочитати це фото. Спробуйте інше.', saving:'Зберігаю…', photoHint:'Зробіть знімок або оберіть із галереї. Фото стискається.'},
-  en: { title:'Wine atlas', sub:'{n} appellations from official registers. Click any outline.', map:'Regions', diary:'Diary', prods:'Producers', pFilter:'Filter by name or village', pCount:'{n} producers', pMineH:'Mine', pNoMine:'No producers of your own yet. Add one from a Google Maps link, coordinates or a point on the map.', pOther:'No region', study:'Soils',
+  en: { title:'Wine atlas', sub:'{n} appellations from official registers. Click any outline.', map:'Regions', diary:'Diary', prods:'Producers', pHideMap:'Hide on map', pShowMap:'Show on map', pFilter:'Filter by name or village', pCount:'{n} producers', pMineH:'Mine', pNoMine:'No producers of your own yet. Add one from a Google Maps link, coordinates or a point on the map.', pOther:'No region', study:'Soils',
     search:'Barolo, Pauillac, Napa Valley…', loading:'Loading appellation boundaries', of:'of',
     area:'Area', reg:'Protected since', yield:'Max yield', dens:'Min planting density', irr:'Irrigation', state:'State',
     perha:'hl/ha', kgha:'kg/ha', vha:'vines/ha', km2:'km²', yes:'allowed', no:'prohibited', both:'depends on the wine',
@@ -700,7 +701,7 @@ function prodsHtml(){
   const mine = all.filter(p=>p.mine && match(p)), cur = all.filter(p=>!p.mine && match(p));
   const groups = {}; for(const p of cur){ const v = vOf(p); let top = v; while(top && byId[top.p] && !byId[top.p].zone && byId[top.p].p) top = byId[top.p]; const g = v ? (byId[v.p] ? locName(byId[v.p]) : locName(v)) : t('pOther'); (groups[g] ??= []).push(p) }
   return `<div class="stack"><input class="field" id="pq" type="search" value="${esc(PQ)}" placeholder="${esc(t('pFilter'))}" aria-label="${esc(t('pFilter'))}">
-    <div class="row"><button type="button" class="btn pri" data-addprod="1">${esc(t('pAddHere'))}</button><span class="small mute">${esc(t('pCount', { n: all.length }))}</span></div></div>
+    <div class="row"><button type="button" class="btn pri" data-addprod="1">${esc(t('pAddHere'))}</button><button type="button" class="btn" data-ptog="1" aria-pressed="${SHOWP}">${esc(t(SHOWP ? 'pHideMap' : 'pShowMap'))}</button></div><span class="small mute">${esc(t('pCount', { n: all.length }))}</span></div>
   <section><h3 class="lbl">${esc(t('pMineH'))} <span class="num">${mine.length}</span></h3>${mine.length ? `<div class="plist">${mine.sort((a,b)=>a.n.localeCompare(b.n)).map(row).join('')}</div>` : `<p class="small mute">${esc(t('pNoMine'))}</p>`}</section>
   ${Object.keys(groups).sort((a,b)=>a.localeCompare(b, lang)).map(g=>`<section><h3 class="lbl">${esc(g)} <span class="num">${groups[g].length}</span></h3><div class="plist">${groups[g].sort((a,b)=>a.n.localeCompare(b.n)).map(row).join('')}</div></section>`).join('')}`;
 }
@@ -805,6 +806,7 @@ async function panelClick(e){
   if(el.dataset.addb){ const p = prodById(el.dataset.addb); if(p) openForm({ producer:p.n, region:P_V[p.id] || S.sel || '' }); return }
   if(el.id === 'closeProd'){ S.prod = null; hlProd(null); renderInsp(); drawCbar(); drawLabels(); return }
   if(el.dataset.addprod){ openProd(null); return }
+  if(el.dataset.ptog){ $('prodTog').click(); renderSide(); return }
   if(el.id === 'closeInsp'){ const r = byId[S.sel]; return r && byId[r.p] ? select(r.p, true) : focusCountry(r ? r.c : S.ctry) }
   if(el.id === 'randBtn'){ const ks = Object.keys(STUDY).filter(id=>byId[id]); return select(ks[Math.floor(Math.random()*ks.length)], true) }
   if(el.id === 'copyBtn'){ try{ await navigator.clipboard.writeText(JSON.stringify(PRODS.length ? { bottles:S.bottles, producers:PRODS } : S.bottles, null, 1)); $('copyMsg').textContent = t('copied') }catch{ $('imp').value = JSON.stringify(PRODS.length ? { bottles:S.bottles, producers:PRODS } : S.bottles); $('imp').select() } return }
