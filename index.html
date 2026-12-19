@@ -388,6 +388,7 @@ body.side-off .ptog{left:156px}
 .btn:active:not(:disabled),.seg button:active,.icon:active{transform:scale(.97)}
 @media(max-width:860px){.panel{border-radius:28px 28px 0 0}.wrap{background:#141416}}
 @media(prefers-reduced-motion:reduce){#labels span,#inspBody>*,.hits:not(:empty){animation:none}}
+.vsw-low{margin:6px 10px 10px!important}
 </style>
 </head>
 <body>
@@ -1270,6 +1271,7 @@ async function boot(){
     if(k === 'd3'){ if(ONLINE) map.setTerrain(v ? { source:'dem3', exaggeration:1.5 } : null); map.easeTo({ pitch: v ? 60 : 0, bearing: v ? map.getBearing() : 0, duration: 700 }) }
     drawLabels() });
   map.addControl({ onAdd: () => vsw, onRemove: () => vsw.remove() }, 'bottom-right');
+  vsw.parentNode?.appendChild(vsw); vsw.classList.add('vsw-low');
   map.on('load', () => { mapReady = true; computeFocus(); if(ONLINE && VW.d3) map.setTerrain({ source:'dem3', exaggeration:1.5 }); $('load').remove(); if(intro) map.flyTo({ center:[8,46], zoom:3.4, duration:3200, curve:1.5, essential:true }); paintTheme(); applyStates(); setSel(S.sel); drawLabels(); if(S.sel){ const b = byId[S.sel].bb; map.fitBounds([[b[0],b[1]],[b[2],b[3]]], { padding: pad(), maxZoom: 11.5, duration: 0 }) } });
   map.on('move', drawLabels);
   const pick = (pt, near) => { const show2 = map.getZoom() >= zThr, vis = new Set(VIS), ok = r => r && (vis.has(r.id) || (show2 && VIS2.has(r.id))); let best = null;
